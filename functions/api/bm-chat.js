@@ -3,6 +3,7 @@
    Ключ ИИ хранится ТОЛЬКО в настройках Cloudflare Pages (Settings → Variables and Secrets), не в коде:
      ANTHROPIC_API_KEY — Claude (основной вариант)   или   OPENAI_API_KEY — ChatGPT
      BM_MODEL — необязательно: имя модели (по умолчанию claude-sonnet-5-5 / gpt-4.1-mini)
+   02.12.2026: ключ Claude подключён в Cloudflare Pages (Production).
    Нет ключа → 503 {error:'no_key'}: страница переходит в демо-режим.
    Промпт = business_model_diagnostic_prompt_v3 (Impact-Consulting/FBT Online/bot/assets/lead_magnets) + веб-финал (JSON для паутинки). */
 
