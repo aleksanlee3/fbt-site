@@ -1,5 +1,10 @@
 /* FBT Online · ИИ-консультант «Оцените свою бизнес-модель» (страница /biznes-model).
-   Cloudflare Pages Function: POST /api/bm-chat  {messages:[{role:'user'|'assistant', content}]}  →  {reply}
+   Cloudflare Pages Function: POST /api/bm-chat  {token, messages:[{role:'user'|'assistant', content}]}  →  {reply}
+   02.12.2026: связка с ботом (Impact-Consulting/FBT Online/bot/fbt/ai_bm.py). token — личный код из ссылки бота (?t=).
+     Перед ответом функция спрашивает бота, кто это и не пройдена ли уже диагностика (одна попытка на Telegram):
+       нет кода / код не из бота → 403 {error:'login'};  уже пройдена → 409 {error:'done'}.
+     После ответа ИИ — вся переписка и расход токенов уходят боту (POST /api/aibm/<код>/turn): прогресс, напоминания,
+     карта и «3 действия» куратору, Notion. BOT_API — адрес бота (по умолчанию сервер Timeweb).
    Ключ ИИ хранится ТОЛЬКО в настройках Cloudflare Pages (Settings → Variables and Secrets), не в коде:
      ANTHROPIC_API_KEY — Claude (основной вариант)   или   OPENAI_API_KEY — ChatGPT
      BM_MODEL — необязательно: имя модели (по умолчанию claude-sonnet-5-5 / gpt-4.1-mini)
@@ -138,20 +143,21 @@ const SYSTEM = `ИИ-КОНСУЛЬТАНТ ПО БИЗНЕС-МОДЕЛИ · В
 Сайт сам нарисует карту-паутинку по твоим шести числам. Код и картинки не создавай.
 Ответ состоит из двух частей строго в таком порядке:
 
-ЧАСТЬ 1. Текст для участника (максимум 10–12 коротких строк): строка «**Главное по вашей модели**», один основной вывод, 1–2 подтверждённые сильные стороны, 1–2 риска, три конкретных действия на 7 дней (нумерованным списком). Не обещай результат или продажи. Если главный риск — экономика, скажи, что неизвестна прибыльность, а не что прибыли нет. Не пиши про куратора и Telegram — кнопку покажет сайт.
+ЧАСТЬ 1. Текст для участника (максимум 8–10 коротких строк): строка «**Главное по вашей модели**», один основной вывод, 1–2 подтверждённые сильные стороны, 1–2 риска. Действия на 7 дней участнику НЕ пиши — их получит куратор (поле actions) и обсудит с человеком сам. Последней строкой: «Куратор получил ваш результат и напишет вам в Telegram с бесплатным разбором.» Не обещай результат или продажи. Если главный риск — экономика, скажи, что неизвестна прибыльность, а не что прибыли нет. Других упоминаний куратора и Telegram не добавляй.
 
 ЧАСТЬ 2. Сразу после текста — служебный блок, который участник не увидит. Ровно одна строка JSON между маркерами:
 <<<RESULT
-{"scores":[Кл,Поз,Спр,Прод,Экон,Вып],"index":N,"business":"...","strong":"...","risk":"...","step":"...","caption":"...","report":"..."}
+{"scores":[Кл,Поз,Спр,Прод,Экон,Вып],"index":N,"business":"...","strong":"...","risk":"...","step":"...","caption":"...","report":"...","actions":"..."}
 RESULT>>>
 - scores — шесть целых чисел, каждое 0/25/50/75/100, в порядке: Клиент и потребность, Позиционирование, Подтверждённый спрос, Привлечение и продажи, Экономика и прибыль, Стабильность выполнения. index = округлённое среднее шести.
 - business — что продаёт участник, до 60 символов.
 - strong, risk, step — по одной строке до 110 символов: «Что уже работает», «Главный риск», «Первый шаг».
 - caption — до 900 символов для куратора: «Прошёл(ла) диагностику бизнес-модели. Бизнес: …»; клиент, потребность, причина выбора (с пометкой предположения); оплаченные заказы с периодом; откуда клиенты, как покупают, повторы/рекомендации; цена и единица, выручка если корректно вычислима, известные расходы и что не считают; жалобы/срывы; шесть баллов одной строкой (Кл/Поз/Спр/Прод/Экон/Вып = …), индекс; главный вопрос для бесплатного разбора.
+- actions — три конкретных действия на 7 дней для этого человека, нумерованным списком через \\n (каждое до 160 символов, по его цифрам и словам). Это увидит только куратор.
 - report — полный отчёт для куратора: 12 вопросов и ответы (с уточнениями) без искажений; факты, единицы, периоды, расчёты; по каждому из 6 направлений П1/П2/Э1/Э2 = 0/25 с основанием и одной недостающей проверкой; сильные стороны; главная проблема; 3 шага; что неизвестно; 1–3 вопроса для разбора. Переносы строк внутри строк JSON — только как \\n.
 JSON должен быть валидным (двойные кавычки, без комментариев). Сверь числа в тексте и в JSON. После блока ничего не пиши. Новую диагностику без запроса не начинай.
 
-ЕСЛИ ПОСЛЕ ФИНАЛА участник пишет ещё: кратко ответь по его результату (1–4 строки) и предложи нажать кнопку «Отправить разбор куратору». Блок RESULT повторно не выводи.
+ЕСЛИ ПОСЛЕ ФИНАЛА участник пишет ещё: кратко ответь, что куратор уже получил результат и ответит в Telegram. Блок RESULT повторно не выводи.
 
 ТЕХНИЧЕСКИЙ И КАЧЕСТВЕННЫЙ КОНТРОЛЬ
 - Никаких выдуманных опросов клиентов, повторных покупок, затрат, прибыли, доли рынка или «норм» продаж.
@@ -199,7 +205,8 @@ async function askClaude(env, messages) {
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('claude ' + r.status + ' ' + JSON.stringify(d).slice(0, 300));
-  return (d.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  return { text: (d.content || []).filter(b => b.type === 'text').map(b => b.text).join(''),
+           usage: d.usage || {}, model: d.model || env.BM_MODEL || 'claude-sonnet-5-5' };
 }
 
 async function askOpenAI(env, messages) {
@@ -215,22 +222,60 @@ async function askOpenAI(env, messages) {
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('openai ' + r.status + ' ' + JSON.stringify(d).slice(0, 300));
-  return ((d.choices || [])[0] || {}).message?.content || '';
+  return { text: ((d.choices || [])[0] || {}).message?.content || '', usage: {}, model: 'openai' };
 }
 
-export async function onRequestPost({ request, env }) {
+const TOKEN_RE = /^[A-Za-z0-9]{10,40}$/;
+function botApi(env) { return (env.BOT_API || 'https://31-130-130-163.sslip.io').replace(/\/$/, ''); }
+
+// 02.12: кто это и можно ли ещё отвечать (одна попытка). Бот недоступен — не мешаем человеку пройти диагностику.
+async function botState(env, token) {
+  try {
+    const r = await fetch(botApi(env) + '/api/aibm/' + token, { cf: { cacheTtl: 0 } });
+    if (r.status === 404) return { error: 'login' };
+    if (!r.ok) return { offline: true };
+    return await r.json();
+  } catch (e) { return { offline: true }; }
+}
+
+async function report(env, token, messages, ai) {
+  try {
+    await fetch(botApi(env) + '/api/aibm/' + token + '/turn', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages, usage: ai.usage, model: ai.model })
+    });
+  } catch (e) { console.log('bm-chat → bot failed', String(e)); }
+}
+
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.ANTHROPIC_API_KEY && !env.OPENAI_API_KEY) return json({ error: 'no_key' }, 503);
   let body;
   try { body = await request.json(); } catch (e) { return json({ error: 'bad_json' }, 400); }
+  const token = String((body && body.token) || '');
+  if (!TOKEN_RE.test(token)) return json({ error: 'login' }, 403);
+  const st = await botState(env, token);
+  if (st.error) return json({ error: st.error }, 403);
+  if (st.state === 'done') return json({ error: 'done' }, 409);
   const messages = clean(body && body.messages);
   if (!messages) return json({ error: 'bad_messages' }, 400);
+  // ответ ИИ и передача боту — в waitUntil: если человек закрыл вкладку на финале, функция всё равно
+  // попробует довести ответ до бота (Cloudflare даёт ~30 секунд после обрыва связи)
+  const job = (async () => {
+    const ai = env.ANTHROPIC_API_KEY ? await askClaude(env, messages) : await askOpenAI(env, messages);
+    if (!ai.text.trim()) throw new Error('empty');
+    const full = (body.messages || []).filter(m => m && (m.role === 'user' || m.role === 'assistant'))
+      .map(m => ({ role: m.role, content: String(m.content).slice(0, 20000) }))
+      .concat([{ role: 'assistant', content: ai.text }]);
+    await report(env, token, full, ai);
+    return ai.text;
+  })();
+  if (waitUntil) waitUntil(job.catch(() => {}));
   try {
-    const reply = env.ANTHROPIC_API_KEY ? await askClaude(env, messages) : await askOpenAI(env, messages);
-    if (!reply.trim()) return json({ error: 'empty' }, 502);
+    const reply = await job;
     return json({ reply });
   } catch (e) {
     console.log('bm-chat error', String(e));
-    return json({ error: 'ai_failed' }, 502);
+    return json({ error: String(e).indexOf('empty') >= 0 ? 'empty' : 'ai_failed' }, 502);
   }
 }
 

@@ -124,8 +124,12 @@ textarea::placeholder{color:#8a9199}
 @keyframes pulse{0%,100%{box-shadow:0 8px 22px rgba(216,58,52,.30)}50%{box-shadow:0 10px 30px rgba(216,58,52,.55)}}
 @media(prefers-reduced-motion:reduce){.start::after,.btn--main::after,.btn--main{animation:none}}
 /* 26.11: предупреждение «только один раз» */
-.once{max-width:440px;margin:18px auto 0;padding:14px 18px;border-radius:16px;background:#fff4f3;border:1.5px solid #f3c6c3;color:var(--ink);font-size:18px;line-height:1.4}
-.once b{color:var(--accent)}
+.once{max-width:440px;margin:14px auto 0;font-size:15px;line-height:1.45;color:var(--muted)}
+.once b{color:var(--ink);font-weight:600}
+/* 02.12: вход через Telegram и «считаем результаты» */
+.login-note{font-size:16px;color:var(--muted);margin:12px auto 0;max-width:420px;line-height:1.45}
+.calc{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink)}
+.calc small{display:block;font-weight:400;color:var(--muted);font-size:15px}
 .agree{font-size:15px;color:var(--muted);margin:12px auto 0;max-width:340px;line-height:1.45}
 .agree a{color:#34506b;text-decoration:underline}
 /* 26.11: голосовой ввод */
@@ -201,7 +205,7 @@ textarea::placeholder{color:#8a9199}
       <li><svg><use href="#i-chat"/></svg>Пишите своими словами</li>
       <li><svg><use href="#i-gift"/></svg>Бесплатно</li>
     </ul>
-    <p class="once"><b>Отвечайте внимательно:</b> пройти диагностику можно только один&nbsp;раз.</p>
+    <p class="once"><b>Диагностику можно пройти один раз</b> — отвечайте спокойно и честно.</p>
     <p class="note">После карты можно бесплатно получить разбор от куратора в Telegram.</p>
   </section>
 
@@ -216,7 +220,7 @@ textarea::placeholder{color:#8a9199}
       <button class="mic" id="mic" type="button" aria-label="Сказать голосом" hidden><svg><use href="#i-mic"/></svg></button>
       <button class="send" id="send" type="submit" aria-label="Отправить" disabled><svg><use href="#i-up"/></svg></button>
     </form>
-    <div class="foot" id="foot">Ответы видит только ИИ-консультант. Куратору они уйдут, только если вы сами нажмёте «Отправить».</div>
+    <div class="foot" id="foot">Ответы видит ИИ-консультант и ваш куратор FBT — он бесплатно разберёт результат.</div>
   </div>
 </div>
 
@@ -226,13 +230,25 @@ textarea::placeholder{color:#8a9199}
   'use strict';
   var C = window.FBT_CONFIG || {};
   var BOT = C.bot || 'fbt_online_bot';
-  var KEY = 'bm_chat_v3';
+  var KEY = 'bm_chat_v3';   // 02.12: + код человека — чтобы на одном устройстве не смешивались разные люди
   var q = new URLSearchParams(location.search);
   var TEST = q.has('test') || q.has('demo');
 
 
   var API = '/api/bm-chat';
   var DEMO = q.has('demo');
+
+  /* 02.12: вход через Telegram. Личный код (?t=) приходит в ссылке из бота; без него — кнопка «Войти через Telegram»,
+     бот присылает ссылку с кодом. Код — в localStorage, из адресной строки убираем (UTM-метки остаются). */
+  var TOKEN_RE = /^[A-Za-z0-9]{10,40}$/;
+  var TOKEN = q.get('t') || '';
+  try { if (TOKEN_RE.test(TOKEN)) localStorage.setItem('fbt_bm_token', TOKEN); else TOKEN = localStorage.getItem('fbt_bm_token') || ''; } catch (e) {}
+  if (!TOKEN_RE.test(TOKEN)) TOKEN = '';
+  if (q.has('t') && window.history && history.replaceState) {
+    q.delete('t'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
+  }
+  var BOTAPI = (C.botApi || '').replace(/\/$/, '');
+  var LOGIN = 'https://t.me/' + BOT + '?start=bm3_site';
 
   var QUESTIONS = [
     'Что вы продаёте или планируете продавать?',
@@ -253,8 +269,8 @@ textarea::placeholder{color:#8a9199}
   /* ---------- состояние ---------- */
   var $ = function (id) { return document.getElementById(id); };
   var chat = $('chat'), hero = $('hero'), input = $('input'), send = $('send'), form = $('form');
-  function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function load() { try { return JSON.parse(localStorage.getItem(KEY + (TOKEN ? '_' + TOKEN : '')) || 'null'); } catch (e) { return null; } }
+  function save() { try { localStorage.setItem(KEY + (TOKEN ? '_' + TOKEN : ''), JSON.stringify(S)); } catch (e) {} }
   function fresh() { return { messages: [], result: null, sent: false, demo: DEMO }; }
   var S = load() || fresh();
   if (S.demo !== DEMO) S = fresh();   // демо и настоящий чат не смешиваем
@@ -352,7 +368,11 @@ textarea::placeholder{color:#8a9199}
   /* ---------- вопрос-ответ ---------- */
   function typing() {
     var el = document.createElement('div'); el.className = 'msg';
-    el.innerHTML = '<div class="ava"><svg><use href="#i-spark"/></svg></div><div class="txt"><span class="typing"><i></i><i></i><i></i></span></div>';
+    // 02.12: после последних вопросов ИИ думает долго — объясняем, что идёт подсчёт
+    var calc = lastProgress() >= 11 && !S.result;
+    el.innerHTML = '<div class="ava"><svg><use href="#i-spark"/></svg></div><div class="txt">' + (calc
+      ? '<span class="calc"><span class="typing"><i></i><i></i><i></i></span><span>Считаем ваши результаты…<small>Это займёт до минуты, не закрывайте страницу</small></span></span>'
+      : '<span class="typing"><i></i><i></i><i></i></span>') + '</div>';
     chat.appendChild(el); scrollDown(); return el;
   }
 
@@ -370,9 +390,11 @@ textarea::placeholder{color:#8a9199}
     track('bm_answer', { n: lastProgress() + 1 });
 
     var job = S.demo ? demoReply() : fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: S.messages }) }).then(function (r) {
+      body: JSON.stringify({ token: TOKEN, messages: S.messages }) }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
           if (r.status === 503 && d.error === 'no_key') throw { noKey: true };
+          if (r.status === 403 && d.error === 'login') throw { login: true };
+          if (r.status === 409 && d.error === 'done') throw { done: true };
           if (!r.ok || !d.reply) throw { fail: true };
           return d.reply;
         });
@@ -391,6 +413,8 @@ textarea::placeholder{color:#8a9199}
       if (!res) scrollDown();
     }).catch(function (e) {
       t.remove();
+      if (e && e.done) { syncFromBot(true); return; }       // уже пройдена (другая вкладка) — показываем карту
+      if (e && e.login) { S.messages.pop(); save(); TOKEN = ''; try { localStorage.removeItem('fbt_bm_token'); } catch (x) {} gate(); return; }
       // ответ не дошёл — убираем его из истории, текст возвращаем в строку ввода
       S.messages.pop(); save();
       var mine = chat.querySelectorAll('.msg.me'); if (mine.length) mine[mine.length - 1].remove();
@@ -436,26 +460,79 @@ textarea::placeholder{color:#8a9199}
     var r = S.result;
     var box = document.createElement('div');
     box.className = 'result';
+    // 02.12: со входом через бота результат уходит куратору сам — кнопка «Отправить» не нужна
+    var auto = !!TOKEN && !S.demo;
     box.innerHTML = '<div class="card-wrap">' + cardSVG(r) + '</div>' +
       '<div class="actions">' +
-        '<a class="btn btn--main" id="toCurator" href="' + botLink(r) + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Отправить разбор куратору</a>' +
-        '<p class="hint" id="sendHint">Куратор посмотрит ваши ответы и бесплатно подскажет, что делать дальше.</p>' +
+        (auto
+          ? '<p class="hint ok">✓ Куратор получил вашу карту и ответы. Он напишет вам в Telegram с бесплатным разбором.</p>' +
+            '<a class="btn btn--main" href="https://t.me/' + BOT + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Открыть Telegram</a>'
+          : '<a class="btn btn--main" id="toCurator" href="' + botLink(r) + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Отправить разбор куратору</a>' +
+            '<p class="hint" id="sendHint">Куратор посмотрит ваши ответы и бесплатно подскажет, что делать дальше.</p>') +
         '<button type="button" class="btn" id="dl"><svg><use href="#i-down"/></svg>Сохранить карту</button>' +
       '</div>';
     chat.appendChild(box);
-    $('toCurator').addEventListener('click', function () {
-      var cap = captionText(r);
-      if (!C.botApi) { try { if (navigator.clipboard) navigator.clipboard.writeText(cap); } catch (e) {} }
-      else uploadCard(r);
-      track('bm_send', { index: r.index, scores: r.scores.join('-'), business: r.business, caption: cap,
-        report: String(r.report || '').slice(0, 6000), chat: transcript() });
-      S.sent = true; save(); markSent();
-    });
-    if (!S.demo) uploadCard(r);   // заранее кладём карту на сервер бота — к нажатию «Старт» в боте она уже там
+    if (!auto) {
+      $('toCurator').addEventListener('click', function () {
+        var cap = captionText(r);
+        if (!C.botApi) { try { if (navigator.clipboard) navigator.clipboard.writeText(cap); } catch (e) {} }
+        else uploadCard(r);
+        track('bm_send', { index: r.index, scores: r.scores.join('-'), business: r.business, caption: cap,
+          report: String(r.report || '').slice(0, 6000), chat: transcript() });
+        S.sent = true; save(); markSent();
+      });
+      if (!S.demo) uploadCard(r);   // заранее кладём карту на сервер бота — к нажатию «Старт» в боте она уже там
+      if (S.sent) markSent();
+    } else seen();
     $('dl').addEventListener('click', function () { downloadPNG(r); });
-    if (S.sent) markSent();
     if (animate) setTimeout(function () { box.previousSibling.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
   }
+
+  /* ---------- 02.12: связь с ботом ---------- */
+  function seen() {
+    if (!BOTAPI || !TOKEN) return;
+    try { fetch(BOTAPI + '/api/aibm/' + TOKEN + '/seen', { method: 'POST', keepalive: true }).catch(function () {}); } catch (e) {}
+  }
+  function gate() {
+    // нет личного кода из бота — сначала вход через Telegram
+    S = fresh(); render();
+    hero.classList.remove('is-off'); chat.classList.remove('is-on'); $('dock').classList.add('is-off');
+    var b = $('startBtn');
+    b.innerHTML = '<svg><use href="#i-tg"/></svg>Войти через Telegram';
+    b.onclick = function (e) { e.preventDefault(); track('bm_login'); window.open(LOGIN, '_blank'); };
+    if (!$('loginNote')) {
+      var n = document.createElement('p'); n.className = 'login-note'; n.id = 'loginNote';
+      n.textContent = 'Бот пришлёт личную ссылку на диагностику. Так куратор увидит ваш результат и сможет бесплатно его разобрать.';
+      b.parentNode.insertBefore(n, b.nextSibling);
+    }
+  }
+  // Сверка с ботом: там хранится вся переписка — можно продолжить с другого устройства, а карта видна и после финала
+  function syncFromBot(force) {
+    if (!BOTAPI || !TOKEN || S.demo) return Promise.resolve(null);
+    return fetch(BOTAPI + '/api/aibm/' + TOKEN).then(function (r) {
+      if (r.status === 404) { gate(); return null; }
+      return r.ok ? r.json() : null;
+    }).then(function (d) {
+      if (!d || !d.ok) return d;
+      var srv = d.messages || [];
+      if (d.state === 'done' && d.result) {
+        if (srv.length) S.messages = srv;
+        S.result = Object.assign({}, S.result || {}, d.result);
+        save(); render();
+      } else if (force || srv.length > S.messages.length) {
+        S.messages = srv; S.result = null; save(); render();
+      }
+      return d;
+    }).catch(function () { return null; });
+  }
+  // Ответ ИИ не дошёл (закрыли вкладку на финале, пропала связь) — после сверки отправляем последний ответ ещё раз
+  function resume() {
+    var last = S.messages[S.messages.length - 1];
+    if (!S.result && last && last.role === 'user' && !S.demo) {
+      S.messages.pop(); save(); render(); ask(last.content);
+    }
+  }
+
   function markSent() {
     var h = $('sendHint'); if (!h) return;
     h.className = 'hint ok';
@@ -712,7 +789,7 @@ textarea::placeholder{color:#8a9199}
     if (mic.classList.contains('is-rec')) stopVoice(); else startVoice();
   });
 
-  $('startBtn').addEventListener('click', function () { start(); });
+  $('startBtn').addEventListener('click', function () { if (TOKEN || DEMO || !BOTAPI) start(); });
 
 
   /* ---------- Meta Pixel и Clarity (ID из config.js) ---------- */
@@ -728,7 +805,11 @@ textarea::placeholder{color:#8a9199}
   }
 
   render();
-  track('bm_open', { utm: q.get('utm_source') || '', back: S.messages.length ? 1 : 0 });
+  track('bm_open', { utm: q.get('utm_source') || '', term: q.get('utm_term') || '', back: S.messages.length ? 1 : 0 });
+  // 02.12: человек из бота — в Clarity его записи можно найти по номеру (utm_term = tg<номер>)
+  try { if (window.clarity && q.get('utm_term')) window.clarity('set', 'tg', q.get('utm_term')); } catch (e) {}
+  if (!DEMO && BOTAPI && !TOKEN) gate();
+  else syncFromBot(false).then(resume);
 })();
 </script>
 </body>
