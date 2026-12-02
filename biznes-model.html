@@ -23,7 +23,7 @@
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--text);font:400 18px/1.5 var(--font);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100dvh}
 button{font:inherit;cursor:pointer}
-.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid transparent}
+.top{position:relative;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid transparent}
 .top.is-on{border-bottom-color:var(--line)}
 .top-in{max-width:800px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:12px}
 .brand{font-weight:700;font-size:16px;letter-spacing:.01em;color:var(--ink);display:flex;align-items:center;gap:9px}
@@ -65,9 +65,9 @@ main{flex:1;width:100%;max-width:800px;margin:0 auto;padding:0 18px}
 .chat.is-on{display:block}
 .msg{display:flex;gap:12px;margin:0 0 22px;animation:in .25s ease}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.msg .ava{width:34px;height:34px;border-radius:50%;background:var(--ink);flex:none;display:grid;place-items:center;margin-top:2px}
-.msg .ava svg{width:19px;height:19px}
-.msg .txt{min-width:0;flex:1;font-size:19px;line-height:1.55;overflow-wrap:anywhere}
+.msg .ava{width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid var(--line);flex:none;display:grid;place-items:center;margin-top:2px;overflow:hidden}
+.msg .ava img{width:24px;height:24px;object-fit:contain;display:block}
+.msg .txt{min-width:0;flex:1;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
 .msg .txt b{font-weight:700}
 .msg .step{display:inline-block;font-size:14px;font-weight:800;color:var(--slate);background:#fff;border:1.5px solid #9fb3c6;border-radius:999px;padding:4px 12px;margin-bottom:8px;letter-spacing:.02em}
 .msg.me{justify-content:flex-end}
@@ -127,8 +127,15 @@ textarea::placeholder{color:#8a9199}
 .once{max-width:440px;margin:14px auto 0;font-size:15px;line-height:1.45;color:var(--muted)}
 .once b{color:var(--ink);font-weight:600}
 /* 02.12: вход через Telegram и «считаем результаты» */
-.calc{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink)}
+.calc{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:400;color:var(--muted);line-height:1.4}
 .calc small{display:block;font-weight:400;color:var(--muted);font-size:15px}
+/* 02.12: итог диагностики — отдельным блоком */
+.res-box{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.res-h{font-size:19px;font-weight:800;color:var(--ink);margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.res-box p{margin:0 0 8px}
+.res-box p:last-child{margin-bottom:0}
+.res-box .res-sub{font-weight:700;color:var(--ink);margin-top:12px}
+.res-box .res-note{font-size:15px;color:var(--muted);margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .agree{font-size:15px;color:var(--muted);margin:12px auto 0;max-width:340px;line-height:1.45}
 .agree a{color:#34506b;text-decoration:underline}
 /* 26.11: голосовой ввод */
@@ -306,6 +313,17 @@ textarea::placeholder{color:#8a9199}
   /* ---------- вывод ---------- */
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
+  var AVA = '<div class="ava"><img src="assets/logo/impact-consulting.png" alt="" width="24" height="24"></div>';
+  // 02.12: итог — блок «Результаты диагностики», каждая мысль отдельной строкой
+  function resultHTML(body) {
+    var lines = String(body).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    if (lines.length && /^\*\*(Главное по вашей модели|Результаты диагностики)\*\*:?$/.test(lines[0])) lines.shift();
+    var html = lines.map(function (l) {
+      var cls = /^\*\*.+\*\*:?$/.test(l) ? 'res-sub' : /^Куратор/.test(l) ? 'res-note' : '';
+      return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + md(l) + '</p>';
+    }).join('');
+    return '<div class="res-box"><div class="res-h">📊 Результаты диагностики</div>' + html + '</div>';
+  }
   function scrollDown() { requestAnimationFrame(function () { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }); }
   function stripResult(t) { return String(t).replace(/<<<RESULT[\s\S]*?(RESULT>>>|$)/, '').trim(); }
   function progressOf(t) { var m = /Прогресс:\s*(\d{1,2})\s*\/\s*12/.exec(t); return m ? Math.min(12, +m[1]) : null; }
@@ -323,7 +341,7 @@ textarea::placeholder{color:#8a9199}
       body = body.replace(/^.*Прогресс:.*$\n?/m, '').replace(/\s*[█░]{4,}/g, '').trim();
       var step = '';
       if (p !== null && !done) step = '<span class="step">' + (c ? 'Уточнение' : 'Вопрос ' + Math.min(p + 1, 12) + ' из 12') + '</span><br>';
-      el.innerHTML = '<div class="ava"><svg><use href="#i-spark"/></svg></div><div class="txt">' + step + md(body) + '</div>';
+      el.innerHTML = AVA + '<div class="txt">' + step + (done ? resultHTML(body) : md(body)) + '</div>';
     }
     chat.appendChild(el);
     return el;
@@ -382,7 +400,7 @@ textarea::placeholder{color:#8a9199}
     var el = document.createElement('div'); el.className = 'msg';
     // 02.12: после последних вопросов ИИ думает долго — объясняем, что идёт подсчёт
     var calc = lastProgress() >= 11 && !S.result;
-    el.innerHTML = '<div class="ava"><svg><use href="#i-spark"/></svg></div><div class="txt">' + (calc
+    el.innerHTML = AVA + '<div class="txt">' + (calc
       ? '<span class="calc"><span class="typing"><i></i><i></i><i></i></span><span>Считаем ваши результаты…<small>Это займёт до минуты, не закрывайте страницу</small></span></span>'
       : '<span class="typing"><i></i><i></i><i></i></span>') + '</div>';
     chat.appendChild(el); scrollDown(); return el;
@@ -477,7 +495,7 @@ textarea::placeholder{color:#8a9199}
     box.innerHTML = '<div class="card-wrap">' + cardSVG(r) + '</div>' +
       '<div class="actions">' +
         (auto
-          ? '<p class="hint ok">✓ Куратор получил вашу карту и ответы. Он напишет вам в Telegram с бесплатным разбором.</p>' +
+          ? '<p class="hint ok">✓ Куратор получил вашу карту и ответы. Он свяжется с вами, чтобы дать бесплатную обратную связь и консультацию по вашей ситуации.</p>' +
             '<a class="btn btn--main" href="https://t.me/' + BOT + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Открыть Telegram</a>'
           : '<a class="btn btn--main" id="toCurator" href="' + botLink(r) + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Отправить разбор куратору</a>' +
             '<p class="hint" id="sendHint">Куратор посмотрит ваши ответы и бесплатно подскажет, что делать дальше.</p>') +
@@ -612,7 +630,7 @@ textarea::placeholder{color:#8a9199}
         var r = { scores: [50, 25, 75, 75, 0, 25], business: 'Пример',
           strong: 'Есть реальные покупатели и заказы по рекомендациям', risk: 'Неизвестно, сколько денег остаётся с одной продажи', step: 'Посчитать траты на одну продажу: закупка, доставка',
           caption: 'ПОКАЗ. Прошёл(ла) диагностику бизнес-модели (пример). Кл/Поз/Спр/Прод/Экон/Вып = 50/25/75/75/0/25, индекс 42.', report: 'ПОКАЗ — отчёта нет' };
-        res('**Главное по вашей модели**\nПокупатели есть, но неизвестно, сколько денег остаётся с одной продажи.\n✅ Сильная сторона: заказы идут по рекомендациям.\n⚠️ Риск: товар заканчивается, клиенты ждут.\n\n**Что сделать за 7 дней:**\n1. Посчитайте закупку и доставку на одну продажу.\n2. Запишите, сколько заказов не смогли выполнить.\n3. Спросите 3 клиентов, почему они выбрали вас.\n<<<RESULT\n' + JSON.stringify(r) + '\nRESULT>>>');
+        res('**Результаты диагностики**\nПокупатели есть, но неизвестно, сколько денег остаётся с одной продажи.\n✅ Сильная сторона: заказы идут по рекомендациям.\n⚠️ Риск: товар заканчивается, клиенты ждут.\n\n**Что сделать за 7 дней:**\n1. Посчитайте закупку и доставку на одну продажу.\n2. Запишите, сколько заказов не смогли выполнить.\n3. Спросите 3 клиентов, почему они выбрали вас.\n<<<RESULT\n' + JSON.stringify(r) + '\nRESULT>>>');
       }, 900);
     });
   }
