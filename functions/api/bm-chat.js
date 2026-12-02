@@ -188,8 +188,9 @@ async function askClaude(env, messages) {
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
       model: env.BM_MODEL || 'claude-sonnet-5-5',
-      max_tokens: 4000,
-      temperature: 0.3,
+      // 02.12: temperature убран — модели Claude 5.5 отвечают ошибкой 400 на temperature ≠ 1.
+      // 16000 вместо 4000 — запас на размышления модели и длинный финал (отчёт + JSON), чтобы ответ не обрезался.
+      max_tokens: 16000,
       // кеш промпта: длинная инструкция оплачивается полностью один раз, дальше — со скидкой
       system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages
