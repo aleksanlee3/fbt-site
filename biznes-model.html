@@ -127,7 +127,6 @@ textarea::placeholder{color:#8a9199}
 .once{max-width:440px;margin:14px auto 0;font-size:15px;line-height:1.45;color:var(--muted)}
 .once b{color:var(--ink);font-weight:600}
 /* 02.12: вход через Telegram и «считаем результаты» */
-.login-note{font-size:16px;color:var(--muted);margin:12px auto 0;max-width:420px;line-height:1.45}
 .calc{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink)}
 .calc small{display:block;font-weight:400;color:var(--muted);font-size:15px}
 .agree{font-size:15px;color:var(--muted);margin:12px auto 0;max-width:340px;line-height:1.45}
@@ -199,14 +198,13 @@ textarea::placeholder{color:#8a9199}
       <g stroke="#103B31" stroke-width="2"><circle cx="150" cy="57" r="7" fill="#FF6676"/><circle cx="220" cy="98" r="7" fill="#50B5FF"/><circle cx="220" cy="178" r="7" fill="#AA70F8"/><circle cx="150" cy="192" r="7" fill="#32E2CC"/><circle cx="80" cy="165" r="7" fill="#F7C94C"/><circle cx="104" cy="111" r="7" fill="#19C6AE"/></g>
     </svg>
     <button type="button" class="start" id="startBtn"><svg><use href="#i-play"/></svg>Начать диагностику</button>
-    <p class="agree">Нажимая «Начать диагностику», вы соглашаетесь с <a href="biznes-model-privacy.html" target="_blank" rel="noopener">политикой конфиденциальности</a></p>
+    <p class="agree">Продолжая, вы соглашаетесь с <a href="biznes-model-privacy.html" target="_blank" rel="noopener">политикой конфиденциальности</a></p>
     <ul class="facts">
       <li><svg><use href="#i-time"/></svg>7–10 минут</li>
       <li><svg><use href="#i-chat"/></svg>Пишите своими словами</li>
       <li><svg><use href="#i-gift"/></svg>Бесплатно</li>
     </ul>
-    <p class="once"><b>Диагностику можно пройти один раз</b> — отвечайте спокойно и честно.</p>
-    <p class="note">После карты можно бесплатно получить разбор от куратора в Telegram.</p>
+    <p class="once">Диагностику можно пройти 1 раз. Отвечайте спокойно и честно.</p>
   </section>
 
   <section class="chat" id="chat" data-clarity-mask="true" aria-live="polite"></section>
@@ -248,6 +246,20 @@ textarea::placeholder{color:#8a9199}
     q.delete('t'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
   }
   var BOTAPI = (C.botApi || '').replace(/\/$/, '');
+  /* 02.12 (Александр): ссылка из бота открывается сразу, но только в первом браузере. DEV — номер этого браузера,
+     KEYB — одноразовый ключ из свежей ссылки бота. Пересланная ссылка в другом браузере → «Войти через Telegram». */
+  var DEV = '';
+  try { DEV = localStorage.getItem('fbt_bm_dev') || ''; } catch (e) {}
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(DEV)) {
+    DEV = Array.prototype.map.call((window.crypto || {}).getRandomValues ? crypto.getRandomValues(new Uint8Array(12)) : [Date.now() % 251, Math.random() * 251 | 0],
+      function (x) { return ('0' + x.toString(16)).slice(-2); }).join('') + Math.random().toString(36).slice(2, 8);
+    try { localStorage.setItem('fbt_bm_dev', DEV); } catch (e) {}
+  }
+  var KEYB = /^[A-Za-z0-9_-]{6,32}$/.test(q.get('k') || '') ? q.get('k') : '';
+  if (q.has('k') && window.history && history.replaceState) {
+    q.delete('k'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
+  }
+  function devQ() { return '?d=' + encodeURIComponent(DEV) + (KEYB ? '&k=' + encodeURIComponent(KEYB) : ''); }
   var LOGIN = 'https://t.me/' + BOT + '?start=bm3_site';
 
   var QUESTIONS = [
@@ -390,7 +402,7 @@ textarea::placeholder{color:#8a9199}
     track('bm_answer', { n: lastProgress() + 1 });
 
     var job = S.demo ? demoReply() : fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: TOKEN, messages: S.messages }) }).then(function (r) {
+      body: JSON.stringify({ token: TOKEN, device: DEV, key: KEYB, messages: S.messages }) }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
           if (r.status === 503 && d.error === 'no_key') throw { noKey: true };
           if (r.status === 403 && d.error === 'login') throw { login: true };
@@ -491,7 +503,7 @@ textarea::placeholder{color:#8a9199}
   /* ---------- 02.12: связь с ботом ---------- */
   function seen() {
     if (!BOTAPI || !TOKEN) return;
-    try { fetch(BOTAPI + '/api/aibm/' + TOKEN + '/seen', { method: 'POST', keepalive: true }).catch(function () {}); } catch (e) {}
+    try { fetch(BOTAPI + '/api/aibm/' + TOKEN + '/seen' + devQ(), { method: 'POST', keepalive: true }).catch(function () {}); } catch (e) {}
   }
   function gate() {
     // нет личного кода из бота — сначала вход через Telegram
@@ -500,17 +512,13 @@ textarea::placeholder{color:#8a9199}
     var b = $('startBtn');
     b.innerHTML = '<svg><use href="#i-tg"/></svg>Войти через Telegram';
     b.onclick = function (e) { e.preventDefault(); track('bm_login'); window.open(LOGIN, '_blank'); };
-    if (!$('loginNote')) {
-      var n = document.createElement('p'); n.className = 'login-note'; n.id = 'loginNote';
-      n.textContent = 'Бот пришлёт личную ссылку на диагностику. Так куратор увидит ваш результат и сможет бесплатно его разобрать.';
-      b.parentNode.insertBefore(n, b.nextSibling);
-    }
   }
   // Сверка с ботом: там хранится вся переписка — можно продолжить с другого устройства, а карта видна и после финала
   function syncFromBot(force) {
     if (!BOTAPI || !TOKEN || S.demo) return Promise.resolve(null);
-    return fetch(BOTAPI + '/api/aibm/' + TOKEN).then(function (r) {
-      if (r.status === 404) { gate(); return null; }
+    return fetch(BOTAPI + '/api/aibm/' + TOKEN + devQ()).then(function (r) {
+      if (r.status === 404 || r.status === 403) { gate(); return null; }
+      KEYB = '';                                   // ключ сработал (браузер привязан) — дальше хватает номера браузера
       return r.ok ? r.json() : null;
     }).then(function (d) {
       if (!d || !d.ok) return d;

@@ -2,7 +2,7 @@
    Cloudflare Pages Function: POST /api/bm-chat  {token, messages:[{role:'user'|'assistant', content}]}  →  {reply}
    02.12.2026: связка с ботом (Impact-Consulting/FBT Online/bot/fbt/ai_bm.py). token — личный код из ссылки бота (?t=).
      Перед ответом функция спрашивает бота, кто это и не пройдена ли уже диагностика (одна попытка на Telegram):
-       нет кода / код не из бота → 403 {error:'login'};  уже пройдена → 409 {error:'done'}.
+       нет кода / код не из бота / ссылка открыта в другом браузере → 403 {error:'login'};  уже пройдена → 409 {error:'done'}.
      После ответа ИИ — вся переписка и расход токенов уходят боту (POST /api/aibm/<код>/turn): прогресс, напоминания,
      карта и «3 действия» куратору, Notion. BOT_API — адрес бота (по умолчанию сервер Timeweb).
    Ключ ИИ хранится ТОЛЬКО в настройках Cloudflare Pages (Settings → Variables and Secrets), не в коде:
@@ -229,20 +229,24 @@ const TOKEN_RE = /^[A-Za-z0-9]{10,40}$/;
 function botApi(env) { return (env.BOT_API || 'https://31-130-130-163.sslip.io').replace(/\/$/, ''); }
 
 // 02.12: кто это и можно ли ещё отвечать (одна попытка). Бот недоступен — не мешаем человеку пройти диагностику.
-async function botState(env, token) {
+const DEV_RE = /^[A-Za-z0-9_-]{8,64}$/;
+// 02.12: ссылка привязана к первому браузеру (device = номер браузера, key = одноразовый ключ из ссылки бота).
+// Другой браузер → бот отвечает 403 → страница просит «Войти через Telegram».
+async function botState(env, token, device, key) {
   try {
-    const r = await fetch(botApi(env) + '/api/aibm/' + token, { cf: { cacheTtl: 0 } });
-    if (r.status === 404) return { error: 'login' };
+    const qs = '?d=' + encodeURIComponent(device) + (key ? '&k=' + encodeURIComponent(key) : '');
+    const r = await fetch(botApi(env) + '/api/aibm/' + token + qs, { cf: { cacheTtl: 0 } });
+    if (r.status === 404 || r.status === 403) return { error: 'login' };
     if (!r.ok) return { offline: true };
     return await r.json();
   } catch (e) { return { offline: true }; }
 }
 
-async function report(env, token, messages, ai) {
+async function report(env, token, device, messages, ai) {
   try {
     await fetch(botApi(env) + '/api/aibm/' + token + '/turn', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages, usage: ai.usage, model: ai.model })
+      body: JSON.stringify({ messages, usage: ai.usage, model: ai.model, device })
     });
   } catch (e) { console.log('bm-chat → bot failed', String(e)); }
 }
@@ -253,7 +257,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
   try { body = await request.json(); } catch (e) { return json({ error: 'bad_json' }, 400); }
   const token = String((body && body.token) || '');
   if (!TOKEN_RE.test(token)) return json({ error: 'login' }, 403);
-  const st = await botState(env, token);
+  const device = String((body && body.device) || '');
+  if (!DEV_RE.test(device)) return json({ error: 'login' }, 403);
+  const key = /^[A-Za-z0-9_-]{6,32}$/.test(String(body.key || '')) ? String(body.key) : '';
+  const st = await botState(env, token, device, key);
   if (st.error) return json({ error: st.error }, 403);
   if (st.state === 'done') return json({ error: 'done' }, 409);
   const messages = clean(body && body.messages);
@@ -266,7 +273,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     const full = (body.messages || []).filter(m => m && (m.role === 'user' || m.role === 'assistant'))
       .map(m => ({ role: m.role, content: String(m.content).slice(0, 20000) }))
       .concat([{ role: 'assistant', content: ai.text }]);
-    await report(env, token, full, ai);
+    await report(env, token, device, full, ai);
     return ai.text;
   })();
   if (waitUntil) waitUntil(job.catch(() => {}));
