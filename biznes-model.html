@@ -9,6 +9,8 @@
 <meta property="og:description" content="ИИ-консультант · 12 вопросов · карта из 6 показателей · бесплатный разбор от куратора">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="assets/logo/favicon-64.png" type="image/png">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="assets/tg-app.js?v=5.83"></script><!-- 04.12: кнопка бота открывает страницу окном внутри Telegram (Mini App) -->
 <!-- 20.11.2026 · отдельный лендинг для Reels «МОДЕЛЬ». Ни с какими страницами сайта не связан (нет меню и ссылок на сайт).
      v3 (решение Александра 26.11): снова живой ИИ-консультант — человек пишет ответы сам; ИИ ведёт опрос по промпту v3 через functions/api/bm-chat.js
      (ключ ANTHROPIC_API_KEY в настройках Cloudflare). Без ключа — «напишите куратору». Показ без ИИ: ?demo
@@ -161,6 +163,10 @@ textarea::placeholder{color:#8a9199}
 .opt:active{background:#e6e9ec}
 .box.is-off{display:none}
 .dock.is-off{display:none}
+.png-view{position:fixed;inset:0;z-index:50;background:rgba(15,18,22,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+.png-view img{max-width:100%;max-height:78vh;border-radius:14px;background:#fff}
+.png-view p{color:#fff;margin:0;font-size:16px;text-align:center}
+.png-view button{border:0;border-radius:999px;padding:10px 22px;background:#fff;color:var(--ink);font-size:16px}
 .back{display:none;margin:8px auto 0;border:0;background:none;color:var(--muted);font-size:15px;padding:6px 10px}
 .back.is-on{display:block}
 @media(min-width:700px){.opts{display:grid;grid-template-columns:1fr 1fr}}
@@ -269,6 +275,19 @@ textarea::placeholder{color:#8a9199}
   function devQ() { return '?d=' + encodeURIComponent(DEV) + (KEYB ? '&k=' + encodeURIComponent(KEYB) : ''); }
   var LOGIN = 'https://t.me/' + BOT + '?start=bm3_site';
 
+  /* 04.12 (Александр): окно внутри Telegram (Mini App). Ссылка та же (t, k, UTM) — учёт не меняется.
+     TG — объект Telegram.WebApp, если страница открыта кнопкой бота; иначе null и всё работает как в браузере. */
+  var TG = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ? window.Telegram.WebApp : null;
+  if (TG) {
+    try { TG.setHeaderColor('#ffffff'); TG.setBackgroundColor('#ffffff'); } catch (e) {}
+    try { if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } catch (e) {}   // свайп по чату не закрывает окно
+  }
+  // посреди диагностики Telegram переспросит «Закрыть?», чтобы человек случайно не ушёл
+  function tgGuard() {
+    if (!TG) return;
+    try { if (S.messages.length && !S.result) TG.enableClosingConfirmation(); else TG.disableClosingConfirmation(); } catch (e) {}
+  }
+
   var QUESTIONS = [
     'Что вы продаёте или планируете продавать?',
     'Кто ваш основной покупатель?',
@@ -371,6 +390,7 @@ textarea::placeholder{color:#8a9199}
   }
 
   function render() {
+    tgGuard();
     chat.innerHTML = '';
     $('dock').classList.toggle('is-off', !S.messages.length);
     if (!S.messages.length) return;
@@ -496,7 +516,7 @@ textarea::placeholder{color:#8a9199}
       '<div class="actions">' +
         (auto
           ? '<p class="hint ok">✓ Куратор получил вашу карту и ответы. Он свяжется с вами, чтобы дать бесплатную обратную связь и консультацию по вашей ситуации.</p>' +
-            '<a class="btn btn--main" href="https://t.me/' + BOT + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Открыть Telegram</a>'
+            '<a class="btn btn--main" id="toBot" href="https://t.me/' + BOT + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>' + (TG ? 'Вернуться в чат' : 'Открыть Telegram') + '</a>'
           : '<a class="btn btn--main" id="toCurator" href="' + botLink(r) + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Отправить разбор куратору</a>' +
             '<p class="hint" id="sendHint">Куратор посмотрит ваши ответы и бесплатно подскажет, что делать дальше.</p>') +
         '<button type="button" class="btn" id="dl"><svg><use href="#i-down"/></svg>Сохранить карту</button>' +
@@ -513,7 +533,11 @@ textarea::placeholder{color:#8a9199}
       });
       if (!S.demo) uploadCard(r);   // заранее кладём карту на сервер бота — к нажатию «Старт» в боте она уже там
       if (S.sent) markSent();
-    } else seen();
+    } else {
+      seen();
+      if (TG) $('toBot').addEventListener('click', function (e) { e.preventDefault(); try { TG.close(); } catch (x) {} }, true);
+    }
+    tgGuard();
     $('dl').addEventListener('click', function () { downloadPNG(r); });
     if (animate) setTimeout(function () { box.previousSibling.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
   }
@@ -529,7 +553,11 @@ textarea::placeholder{color:#8a9199}
     hero.classList.remove('is-off'); chat.classList.remove('is-on'); $('dock').classList.add('is-off');
     var b = $('startBtn');
     b.innerHTML = '<svg><use href="#i-tg"/></svg>Войти через Telegram';
-    b.onclick = function (e) { e.preventDefault(); track('bm_login'); window.open(LOGIN, '_blank'); };
+    b.onclick = function (e) {
+      e.preventDefault(); track('bm_login');
+      if (TG) { try { TG.openTelegramLink(LOGIN); TG.close(); return; } catch (x) {} }
+      window.open(LOGIN, '_blank');
+    };
   }
   // Сверка с ботом: там хранится вся переписка — можно продолжить с другого устройства, а карта видна и после финала
   function syncFromBot(force) {
@@ -607,6 +635,7 @@ textarea::placeholder{color:#8a9199}
     img.onload = function () {
       var c = document.createElement('canvas'); c.width = 1080; c.height = 1600;
       c.getContext('2d').drawImage(img, 0, 0);
+      if (TG) return showPNG(c.toDataURL('image/png'));   // 04.12: внутри Telegram скачивание файлом не работает
       c.toBlob(function (b) {
         var a = document.createElement('a');
         a.href = URL.createObjectURL(b); a.download = 'karta-biznes-modeli.png';
@@ -616,6 +645,15 @@ textarea::placeholder{color:#8a9199}
     };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cardSVG(r));
     track('bm_png', {});
+  }
+
+  // 04.12: внутри Telegram — карта картинкой на весь экран, сохранить долгим нажатием
+  function showPNG(src) {
+    var v = document.createElement('div'); v.className = 'png-view';
+    v.innerHTML = '<img alt="Карта бизнес-модели"><p>Нажмите на карту и удерживайте, чтобы сохранить</p><button type="button">Закрыть</button>';
+    v.querySelector('img').src = src;
+    v.querySelector('button').onclick = function () { v.remove(); };
+    document.body.appendChild(v);
   }
 
   /* ---------- показ без ИИ (?demo): вопросы по списку, карта-пример ---------- */
@@ -831,9 +869,10 @@ textarea::placeholder{color:#8a9199}
   }
 
   render();
-  track('bm_open', { utm: q.get('utm_source') || '', term: q.get('utm_term') || '', back: S.messages.length ? 1 : 0 });
+  track('bm_open', { utm: q.get('utm_source') || '', term: q.get('utm_term') || '', back: S.messages.length ? 1 : 0, tg: TG ? 1 : 0 });
   // 02.12: человек из бота — в Clarity его записи можно найти по номеру (utm_term = tg<номер>)
   try { if (window.clarity && q.get('utm_term')) window.clarity('set', 'tg', q.get('utm_term')); } catch (e) {}
+  try { if (window.clarity) window.clarity('set', 'mode', TG ? 'telegram' : 'browser'); } catch (e) {}   // 04.12: окно в Telegram или браузер
   if (!DEMO && BOTAPI && !TOKEN) gate();
   else syncFromBot(false).then(resume);
 })();
