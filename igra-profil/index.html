@@ -722,7 +722,7 @@ function vWho() {
   return sec(
     '<div class="g-panel">' +
       '<img class="g-sit" src="../assets/img/arhetip/sit/WHO.webp?v=1" alt="" width="1200" height="800" onerror="this.remove()">' +
-      '<h2 class="g-q">Кто вы сейчас?</h2>' +
+      '<h2 class="g-q">Выберите свой путь</h2>' +
       '<div class="g-opts" role="radiogroup" aria-label="Ваш ответ">' + ['career', 'biz', 'owner'].map(function (w, n) {
         return '<button type="button" class="opt" role="radio" aria-checked="' + (S.who === w ? 'true' : 'false') + '" data-act="start" data-v="' + w + '"><span class="g-em" aria-hidden="true">' + 'АБВ'.charAt(n) + '</span><span>' + WHO[w] + '</span></button>';
       }).join('') + '</div>' +
