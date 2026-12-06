@@ -763,7 +763,7 @@ function vQuiz() {
       (SIT[q.id] ? '<img class="g-sit" src="../assets/img/arhetip/sit/' + q.id + '.webp?v=' + SIT[q.id] + '" alt="" width="1200" height="800">' : '') +
       (q.story ? '<p class="g-story g-story--big">' + nb(esc(q.story)) + '</p>' : '') +
       '<h2 class="g-q">' + nb(esc(q.q)) + '</h2>' +
-      (q.rank ? (S.i === 0 && !arr.length ? '<div class="g-tip"><b>Как отвечать.</b> Не думайте, умеете ли вы это и хватит ли денег. Выбирайте то, чем хочется заниматься. Нажимайте на варианты по порядку: 1 — это про меня, 2 — скорее про меня, 3 — скорее не про меня, 4 — это не про меня. Ошиблись — нажмите на вариант ещё раз.</div>' : '') +
+      (q.rank ? (S.i === 0 && !arr.length ? '<div class="g-tip">Не думайте, умеете ли вы это и хватит ли денег. Выбирайте то, чем хочется заниматься. Нажимайте на варианты по очереди.</div>' : '') +
         '<p class="g-rank-how"><span><i>1</i>про меня</span><span><i>4</i>не про меня</span></p>' : '') +
       '<div class="g-opts" role="' + (q.rank ? 'group' : 'radiogroup') + '" aria-label="Ваш ответ">' + opts + '</div>' +
       (q.rank ? '<p class="g-hint" id="gRankHint" role="status">' + RANK_HINT[Math.min(arr.length, 3)] + '</p>' : '') +
