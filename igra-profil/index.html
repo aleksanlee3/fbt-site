@@ -214,10 +214,10 @@ body.ic.ic-dark .g-gauge .g-meter i { background: rgba(255,255,255,.12); }
 .g-ex .g-info-cap { text-align: left; }
 @media (prefers-reduced-motion: reduce) { .g-faces div, .g-ico, .g-res-ico div { transform: none; } }
 /* 06.12.2026: выбор типа на первом экране, подпись сферы */
-.g-who { margin-top: 18px; display: grid; gap: 10px; }
-.g-who > b { font-size: 18px; text-align: center; }
-.g-who .btn { justify-content: center; }
-.g-who-alt { background: #fff; border: 1.5px solid var(--line-2, #E3E3E6); color: inherit; }
+body.g-light .g-hero .eyebrow { color: #15803D !important; background: #E8F6EC !important; }
+body.g-light .g-hero .eyebrow::before { background: #22A355 !important; box-shadow: 0 0 0 4px rgba(34,163,85,.18) !important; }
+.g-how--q { margin-top: 20px; padding: 16px; border-radius: 16px; background: var(--g-bg, #F3F4F6); }
+.g-how--q p { margin: 4px 0 0; font-size: 16px; line-height: 1.4; }
 .g-niche-sph { display: block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #C60000; margin-bottom: 2px; }
 </style>
 <script src="../config.js?v=5.81"></script>
@@ -711,17 +711,27 @@ function vIntro() {
         return '<img class="g-stage-p is-' + x[2] + '" src="../assets/img/arhetip/group/' + x[0] + '.webp?v=1" alt="" style="--x:' + x[1] + '%" draggable="false">';
       }).join('') + '</div>' +
       '<ul class="g-facts">' + stats.map(function (x) { return '<li>' + ipic(x[0]) + '<span>' + x[1] + '</span></li>'; }).join('') + '</ul>' +
-      '<div class="g-who"><b>Кто вы сейчас?</b>' + ['career', 'biz', 'owner'].map(function (w, n) {
-        return n === 1 ? '<span class="g-glow"><button type="button" class="btn btn--primary btn--shine btn--lg btn--block" data-act="start" data-v="' + w + '">' + WHO[w] + arrow() + '</button></span>' :
-          '<button type="button" class="btn btn--lg btn--block g-who-alt" data-act="start" data-v="' + w + '">' + WHO[w] + arrow() + '</button>';
-      }).join('') + '</div>' +
-      '<div class="g-how"><b>Как отвечать</b><p>Представьте, что вы всё умеете и на всё есть деньги и время. Выбирайте то, чем хочется заниматься. В каждой ситуации 4 варианта — нажимайте на них по порядку:</p>' +
-        '<ol class="g-how-list"><li><i>1</i>это про меня</li><li><i>2</i>скорее про меня</li><li><i>3</i>скорее не про меня</li><li><i>4</i>это не про меня</li></ol></div>' +
+      '<span class="g-glow"><button type="button" class="btn btn--primary btn--shine btn--lg btn--block mt-14" data-act="go">Начать тест' + arrow() + '</button></span>' +
       '<p class="g-note">Это игра, а не научный тест. Она показывает, что вам интересно, но не оценивает способности и не обещает успех. Ответы остаются на вашем телефоне.</p>' +
     '</div>'
   );
 }
 
+/* 06.12.2026: первый вопрос «Кто вы сейчас?» — выбор типа и объяснение, как отвечать (просьба Александра: вынести с первого экрана) */
+function vWho() {
+  return sec(
+    '<div class="g-panel">' +
+      '<img class="g-sit" src="../assets/img/arhetip/sit/WHO.webp?v=1" alt="" width="1200" height="800" onerror="this.remove()">' +
+      '<h2 class="g-q">Кто вы сейчас?</h2>' +
+      '<div class="g-opts" role="radiogroup" aria-label="Ваш ответ">' + ['career', 'biz', 'owner'].map(function (w, n) {
+        return '<button type="button" class="opt" role="radio" aria-checked="' + (S.who === w ? 'true' : 'false') + '" data-act="start" data-v="' + w + '"><span class="g-em" aria-hidden="true">' + 'АБВ'.charAt(n) + '</span><span>' + WHO[w] + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="g-how g-how--q"><b>Как отвечать дальше</b><p>Представьте, что вы всё умеете и на всё есть деньги и время. Выбирайте то, чем хочется заниматься. В каждой ситуации 4 варианта — нажимайте на них по порядку:</p>' +
+        '<ol class="g-how-list"><li><i>1</i>это про меня</li><li><i>2</i>скорее про меня</li><li><i>3</i>скорее не про меня</li><li><i>4</i>это не про меня</li></ol></div>' +
+      '<div class="g-foot"><button type="button" class="btn btn--sm" data-act="back">← Назад</button></div>' +
+    '</div>'
+  );
+}
 /* 20.11: картинки к ситуациям (id вопроса → версия файла), звери в костюмах на белом — утверждено Александром */
 var SIT = {'R1': 1, 'R2': 1, 'R3': 1, 'R4': 1, 'R5': 1, 'R6': 1, 'R7': 1, 'R8': 1, 'R9': 1, 'R10': 1, 'X-EXP': 1, 'X-EXP2': 1, 'X-EXP3': 1, 'A-E1': 1, 'A-E2': 1, 'X-SALE': 1, 'X-RISK': 1, 'A-C1': 1};
 var RANK_CAP = ['про меня', 'скорее про меня', 'скорее не про меня', 'не про меня'];
@@ -1090,7 +1100,7 @@ function vFamRes() {
   );
 }
 
-var VIEWS = { intro: vIntro, quiz: vQuiz, duel: vDuel, result: vResult, famIntro: vFamIntro, famQ: vFamQ, famOk: vFamOk, famSwitch: vFamSwitch, famRes: vFamRes };
+var VIEWS = { intro: vIntro, who: vWho, quiz: vQuiz, duel: vDuel, result: vResult, famIntro: vFamIntro, famQ: vFamQ, famOk: vFamOk, famSwitch: vFamSwitch, famRes: vFamRes };
 function render() {
   APP.innerHTML = VIEWS[S.scr]();
   try { window.scrollTo(0, 0); } catch (e) {}
@@ -1138,7 +1148,9 @@ APP.addEventListener('click', function (e) {
   var b = e.target.closest('[data-act]'); if (!b || b.disabled || busy) return;
   var act = b.getAttribute('data-act'), v = b.getAttribute('data-v');
   switch (act) {
-    case 'start': case 'restart': { var who = WHO[v] ? v : (S.who || 'biz'); Q = buildQ(who); S = fresh(); S.who = who; S.scr = 'quiz'; gev('arhetip_start', { again: act === 'restart' ? 1 : 0, who: who }); break; }
+    case 'go': S.scr = 'who'; break;
+    case 'start': case 'restart': { var who = WHO[v] ? v : (S.who || 'biz'); Q = buildQ(who); S = fresh(); S.who = who; S.scr = 'quiz'; gev('arhetip_start', { again: act === 'restart' ? 1 : 0, who: who });
+      if (act === 'start') { pick(b, render); return; } break; }
     case 'rank': {
       var rq = Q[S.i], rn = rq.a.length, ra = rankState(rq).slice(), rk = Number(v), rat = ra.indexOf(rk);
       if (ra.length >= rn) ra = [rk]; else if (rat > -1) ra = ra.slice(0, rat); else ra.push(rk);
@@ -1162,7 +1174,7 @@ APP.addEventListener('click', function (e) {
     case 'skip': S.ans[Q[S.i].id] = null; nextQ(); return;
     case 'back':
       if (S.scr === 'duel') { if (S.di > 0) S.di--; else S.scr = 'quiz'; }
-      else if (S.scr === 'quiz' && S.i > 0) S.i--; else S.scr = 'intro';
+      else if (S.scr === 'quiz' && S.i > 0) S.i--; else if (S.scr === 'quiz') S.scr = 'who'; else S.scr = 'intro';
       break;
     case 'result': S.scr = 'result'; break;
     case 'png': card(); return;
