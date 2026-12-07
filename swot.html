@@ -17,7 +17,7 @@
   Путь: сфера → S, W, O, T (до 4 вариантов кликом, можно свой) → «Получить стратегию» → бот start=swot_<id>.
   Ответы уходят на сервер бота (POST /api/swot) до перехода; бот фиксирует человека, а наставнику
   присылает ответы + готовые стратегии. Самому человеку советы на странице НЕ показываем (решение Александра).
-  События (журнал бота /sobytiya + Clarity): swot_open, swot_start, swot_step {q}, swot_done, swot_bot. UTM — в каждом событии.
+  События (журнал бота /sobytiya + Clarity): swot_open, swot_intro (кнопка «Пройти анализ»), swot_start, swot_step {q}, swot_done, swot_bot. UTM — в каждом событии.
 -->
 <style>
 :root{color-scheme:light dark;
@@ -60,6 +60,28 @@ p{margin:0 0 14px}.mut{color:var(--mut)}.sm{font-size:14px}
 .card ul{margin:8px 0 14px;padding-left:20px}.card li{margin:4px 0}
 .note{font-size:13px;color:var(--mut);margin-top:24px}
 .note a{color:inherit}
+/* вступление */
+.intro{text-align:center;padding-top:6px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;background:light-dark(#F8DEDA,#3A1F1C);color:var(--red);font:600 13px/1 var(--b);letter-spacing:.06em;text-transform:uppercase}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red)}
+.intro h1{font-size:clamp(32px,8.5vw,50px);margin:16px 0 10px}
+.lead{font-size:18px;color:var(--mut);max-width:30em;margin:0 auto 16px}
+.hero{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:18px;margin:6px 0 16px;background:var(--card)}
+.gets{list-style:none;padding:0;margin:0 auto 16px;max-width:26em;text-align:left}
+.gets li{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-weight:600}
+.gets li::before{content:"✓";flex:none;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font:700 13px/24px var(--b);text-align:center}
+.facts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.facts span{padding:7px 14px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.facts span:last-child{background:var(--red);border-color:var(--red);color:#fff}
+.agree{font-size:12.5px;color:var(--mut);margin:10px 0 0}.agree a{color:inherit}
+/* сияющая кнопка (как в «Бизнес-архетипе») */
+.shine{position:relative;overflow:hidden;isolation:isolate;width:100%;min-height:62px;border-radius:14px;background:linear-gradient(180deg,#E01010,#B80000);color:#fff;font:600 clamp(19px,5.4vw,24px)/1 var(--d);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;box-shadow:0 10px 30px rgba(198,0,0,.32)}
+.shine::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.55) 50%,rgba(255,255,255,0) 100%);transform:skewX(-20deg);pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.shine{animation:gGlow 2.4s ease-in-out infinite}.shine::after{animation:gShine 2.8s ease-in-out infinite}}
+@keyframes gShine{0%{left:-60%}55%,100%{left:130%}}
+@keyframes gGlow{0%,100%{box-shadow:0 10px 30px rgba(198,0,0,.32),0 0 0 0 rgba(198,0,0,.40)}50%{box-shadow:0 12px 36px rgba(198,0,0,.48),0 0 0 8px rgba(198,0,0,0)}}
+.card.gift{border:2px solid var(--red);background:light-dark(#FFF5F3,#2A1D1B);text-align:center}
+.card.gift h2{color:var(--red);font-size:26px}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 @media(max-width:380px){.q{font-size:13px;padding:8px}}
 </style>
@@ -68,7 +90,7 @@ p{margin:0 0 14px}.mut{color:var(--mut)}.sm{font-size:14px}
 <div class="wrap">
   <div class="top"><b>FBT Online</b><div class="bar"><i id="bar"></i></div><span id="cnt"></span></div>
   <div id="view" data-clarity-mask="true"></div>
-  <p class="note">Ответы видит только наставник FBT. <a href="privacy.html">Конфиденциальность</a></p>
+  <p class="note">Ответы видит только куратор FBT. <a href="privacy.html">Конфиденциальность</a></p>
 </div>
 <div class="foot" id="foot"><div class="in"><button class="btn gh" id="back" type="button">← Назад</button><span class="hint" id="fh"></span><button class="btn" id="next" type="button">Далее →</button></div></div>
 <script src="config.js?v=5.81"></script>
@@ -107,8 +129,9 @@ if(!/^[a-z0-9]{12,32}$/.test(anon)){anon=rid();ls.set("fbt_anon",anon)}
 const token=ls.get("fbt_token","");
 
 let S=ls.get(KEY,null);
-const fresh=()=>({v:1,id:rid(),step:0,biz:"",name:"",pick:{S:[],W:[],O:[],T:[]},own:{S:[],W:[],O:[],T:[]},up:"",started:0,done:0});
+const fresh=()=>({v:1,id:rid(),step:0,seen:0,biz:"",name:"",pick:{S:[],W:[],O:[],T:[]},own:{S:[],W:[],O:[],T:[]},up:"",started:0,done:0});
 if(!S||S.v!==1||!S.id)S=fresh();
+if(S.step>0)S.seen=1;
 const save=()=>ls.set(KEY,S);
 
 function ev(name,data){
@@ -147,11 +170,22 @@ function render(){
  $("cnt").textContent=st===0?"старт":st<5?`${st} из 4`:"готово";
  $("back").style.visibility=st===0?"hidden":"visible";
  let h="",ok=true,fh="";
- if(st===0){
-  h=`<h1>SWOT вашего бизнеса за 5 минут</h1>
-  <p class="mut">4 вопроса, ответы кликом. По ним наставник FBT бесплатно составит для вас стратегию: с чего начать рост и как защититься от рисков.</p>
-  ${mapHTML()}
-  <h2>Чем вы занимаетесь?</h2>
+ const intro=st===0&&!S.seen;
+ document.querySelector(".top").style.display=intro?"none":"";
+ if(intro){
+  h=`<div class="intro">
+  <span class="eyebrow">SWOT-анализ</span>
+  <h1>SWOT вашего бизнеса за 5 минут</h1>
+  <p class="lead">Посмотрите на свой бизнес со стороны: что уже работает, что тормозит, где рост и где риски.</p>
+  <img class="hero" src="assets/img/swot-hero.jpg?v=1" width="1200" height="800" alt="SWOT-карта: сильные и слабые стороны, возможности и угрозы">
+  <ul class="gets"><li>Карту бизнеса на одном экране</li><li>Бесплатную обратную связь от куратора FBT</li><li>Стратегию: с чего начать рост</li></ul>
+  <div class="facts"><span>4 шага</span><span>5 минут</span><span>Бесплатно</span></div>
+  <button type="button" class="btn shine" id="go">Пройти анализ</button>
+  <p class="agree">Продолжая, вы соглашаетесь с <a href="privacy.html">политикой конфиденциальности</a></p>
+  </div>`;
+ } else if(st===0){
+  h=`<h1>Чем вы занимаетесь?</h1>
+  <p class="mut">Выберите сферу. Дальше 4 вопроса, ответы кликом.</p>
   <div class="chips">${BIZ.map(b=>`<button type="button" class="chip" data-biz="${esc(b)}" aria-pressed="${S.biz===b}">${esc(b)}</button>`).join("")}</div>
   <div class="own"><input id="name" maxlength="60" autocomplete="organization" placeholder="Название или чем торгуете (необязательно)" value="${esc(S.name)}"></div>`;
   ok=!!S.biz;fh=ok?"":"Выберите сферу";
@@ -166,18 +200,16 @@ function render(){
  } else {
   h=`<h1>${S.name.trim()?esc(S.name.trim())+": в":"В"}аша SWOT-карта готова</h1>
   ${mapHTML()}
-  <div class="card">
-   <h2>Получите свою стратегию бесплатно</h2>
-   <p>Живой наставник FBT посмотрит ваши ответы и подготовит стратегию:</p>
-   <ul><li>как использовать ваши сильные стороны для роста;</li><li>что сделать в первую очередь на этой неделе;</li><li>как защититься от главной угрозы.</li></ul>
-   <p class="sm mut">Наставник свяжется с вами в Telegram в ближайшее время и даст обратную связь. Это бесплатно.</p>
-   <a class="btn big" id="get" href="${esc(botLink())}" target="_blank" rel="noopener">Получить стратегию в Telegram</a>
-   <p class="hint" style="margin-top:10px">Откроется бот FBT Online. Нажмите в нём «Старт».</p>
+  <div class="card gift">
+   <h2>Стратегия для вас — бесплатно</h2>
+   <p>Куратор FBT посмотрит ответы, свяжется с вами в ближайшее время и даст бесплатную обратную связь.</p>
+   <a class="btn shine" id="get" href="${esc(botLink())}" target="_blank" rel="noopener">Забрать стратегию</a>
+   <p class="hint" style="margin-top:10px">Откроется Telegram. Нажмите «Старт».</p>
   </div>
   <button type="button" class="btn gh" id="edit">Изменить ответы</button>`;
  }
  v.innerHTML=h;
- $("foot").style.display=st===5?"none":"";
+ $("foot").style.display=(st===5||intro)?"none":"";
  $("next").disabled=!ok;$("fh").textContent=fh;
  save();
 }
@@ -194,6 +226,7 @@ document.addEventListener("click",e=>{
  if(b.dataset.biz){S.biz=b.dataset.biz;if(!S.started){S.started=1;ev("swot_start",{biz:S.biz})}render();}
  else if(b.dataset.k){const p=S.pick[b.dataset.k],o=b.dataset.o,i=p.indexOf(o);
   if(i>=0)p.splice(i,1);else{if(p.length>=MAX){$("fh").textContent=`Можно выбрать до ${MAX}. Снимите один вариант.`;return}p.push(o);}render();}
+ else if(b.id==="go"){S.seen=1;ev("swot_intro",{});render();try{scrollTo(0,0)}catch(e){}}
  else if(b.id==="next"&&S.step<5)go(S.step+1);
  else if(b.id==="back"&&S.step>0)go(S.step-1);
  else if(b.id==="edit")go(1);
