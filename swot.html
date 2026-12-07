@@ -135,7 +135,7 @@ if(S.step>0)S.seen=1;
 const save=()=>ls.set(KEY,S);
 
 function ev(name,data){
- const d=Object.assign({page:"swot",utm:UTM.source||UTM.now_source||"",camp:UTM.campaign||UTM.now_campaign||"",tg:document.documentElement.classList.contains("tg")?1:0},data||{});
+ const d=Object.assign({page:"swot",utm:UTM.source||UTM.now_source||"",med:UTM.medium||UTM.now_medium||"",camp:UTM.campaign||UTM.now_campaign||"",tg:document.documentElement.classList.contains("tg")?1:0},data||{});
  try{if(window.clarity)window.clarity("event",name)}catch(e){}
  if(!API)return;
  const body=token?{token}:{anon};
