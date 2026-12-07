@@ -17,7 +17,9 @@
   Путь: сфера → S, W, O, T (до 4 вариантов кликом, можно свой) → «Получить стратегию» → бот start=swot_<id>.
   Ответы уходят на сервер бота (POST /api/swot) до перехода; бот фиксирует человека, а наставнику
   присылает ответы + готовые стратегии. Самому человеку советы на странице НЕ показываем (решение Александра).
-  События (журнал бота /sobytiya + Clarity): swot_open, swot_intro (кнопка «Пройти анализ»), swot_start, swot_step {q}, swot_done, swot_bot. UTM — в каждом событии.
+  07.12 (Александр «всё»): в финале сразу даём то, что не забирает решение у куратора: тип ситуации из 4,
+  узел одной фразой, карту картинкой (PNG), 3 частые ошибки по слабым сторонам и вопрос до звонка. Готовые тексты, без ИИ.
+  События (журнал бота /sobytiya + Clarity): swot_open, swot_intro (кнопка «Пройти анализ»), swot_start, swot_step {q}, swot_done, swot_save (скачал карту), swot_bot. UTM — в каждом событии.
 -->
 <style>
 :root{color-scheme:light dark;
@@ -82,6 +84,20 @@ p{margin:0 0 14px}.mut{color:var(--mut)}.sm{font-size:14px}
 @keyframes gGlow{0%,100%{box-shadow:0 10px 30px rgba(198,0,0,.32),0 0 0 0 rgba(198,0,0,.40)}50%{box-shadow:0 12px 36px rgba(198,0,0,.48),0 0 0 8px rgba(198,0,0,0)}}
 .card.gift{border:2px solid var(--red);background:light-dark(#FFF5F3,#2A1D1B);text-align:center}
 .card.gift h2{color:var(--red);font-size:26px}
+/* финал: что человек получает сразу (без стратегии — она у куратора) */
+.type{display:flex;gap:14px;align-items:center;text-align:left}
+.type .ico{flex:none;width:60px;height:60px;border-radius:16px;background:light-dark(#F8DEDA,#3A1F1C);font-size:32px;line-height:60px;text-align:center}
+.type small{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.type b{display:block;font:600 28px/1.1 var(--d);color:var(--red)}
+.knot{border-left:4px solid var(--red);padding:2px 0 2px 14px;margin:14px 0 0;font-weight:600}
+.knot span{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:4px}
+.lbl{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:6px}
+.mapimg{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin:8px 0 12px;background:#F0EDE4}
+.save{width:100%}
+.errs{list-style:none;padding:0;margin:8px 0 0}
+.errs li{display:flex;gap:10px;margin:10px 0;line-height:1.45}
+.errs li::before{content:"✕";flex:none;width:24px;height:24px;border-radius:50%;background:light-dark(#F0DADC,#36212A);color:var(--W);font:700 13px/24px var(--b);text-align:center}
+.ask{font:600 20px/1.3 var(--d);margin:4px 0 6px}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 @media(max-width:380px){.q{font-size:13px;padding:8px}}
 </style>
@@ -160,6 +176,72 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const $=id=>document.getElementById(id);
 const opts=k=>[...Q[k].o,...S.own[k]];
 
+/* ── итог без стратегии: тип ситуации, узел, 3 ошибки, вопрос до звонка (тексты готовые, без ИИ).
+   Тип и узел считает и бот (fbt/swot_site.py situation/knot) — менять вместе. */
+const TYPES={
+ SO:{n:"Атакующий",i:"🚀",t:"Сильных сторон у вас больше, чем слабых, а снаружи больше шансов, чем рисков. Есть на что опереться и куда расти. Главный риск — взяться за всё сразу."},
+ ST:{n:"Защитник",i:"🛡️",t:"Сильных сторон у вас больше, чем слабых, но снаружи давят риски. Бизнесу есть чем защищаться. Главный риск — потерять то, что уже работает."},
+ WO:{n:"Перестройщик",i:"🔧",t:"Снаружи много шансов, но внутри пока больше того, что тормозит. Рост рядом, но бизнес ещё не готов его взять."},
+ WT:{n:"Выживающий",i:"⚓",t:"Слабых сторон больше, и снаружи давят риски. Это не приговор: так начинают многие. Важно не делать резких шагов наугад."}
+};
+const sitCode=()=>(S.pick.S.length>=S.pick.W.length?"S":"W")+(S.pick.O.length>=S.pick.T.length?"O":"T");
+const ERR={
+ "Нет системы продаж — ждём, пока придут":"Ждать, что клиенты придут сами, и не перезванивать тем, кто спросил цену.",
+ "Всё держится на мне":"Делать всё самому, потому что «так быстрее», и не иметь времени на рост.",
+ "Нет учёта: не знаю реальную прибыль":"Считать прибылью деньги в кассе, не вычитая закупку, аренду и зарплаты.",
+ "Слабые соцсети и реклама":"Выкладывать посты «когда есть время», без отзывов и без предложения купить.",
+ "Нет базы клиентов":"Не записывать телефоны покупателей и каждый раз искать клиентов заново.",
+ "Не хватает людей, текучка":"Нанимать в спешке «хоть кого-то» и не объяснять, какая работа считается хорошей.",
+ "Низкая наценка":"Ставить цену «как у соседа», не посчитав свою себестоимость.",
+ "Нет плана на год":"Жить от месяца к месяцу и браться за всё, что подвернётся."
+};
+const ERR_ANY=["Пытаться исправить всё сразу, а не сделать один главный шаг.","Тратить деньги на рекламу, пока не налажены ответы клиентам.","Решать по ощущениям, не глядя на цифры."];
+const ASK={
+ "Нет системы продаж — ждём, пока придут":"Сколько человек спросили у вас цену за последний месяц и сколько из них купили?",
+ "Всё держится на мне":"Какую одну задачу вы могли бы отдать другому уже на этой неделе?",
+ "Нет учёта: не знаю реальную прибыль":"Сколько вы реально заработали в прошлом месяце после всех расходов?",
+ "Слабые соцсети и реклама":"Откуда пришли ваши последние 10 клиентов?",
+ "Нет базы клиентов":"Скольких клиентов вы можете прямо сейчас позвать обратно одним сообщением?",
+ "Не хватает людей, текучка":"Почему от вас ушёл последний сотрудник?",
+ "Низкая наценка":"Сколько вы зарабатываете с одной продажи главного товара?",
+ "Нет плана на год":"Каким вы хотите видеть бизнес через 12 месяцев — в цифрах?"
+};
+function errors(){const out=[];S.pick.W.forEach(w=>{if(ERR[w]&&out.length<3)out.push(ERR[w])});
+ for(const e of ERR_ANY){if(out.length>=3)break;out.push(e)}return out}
+function question(){const w=S.pick.W.find(x=>ASK[x]);return w?ASK[w]:"Какую одну сильную сторону вы ещё не используете в продажах?"}
+function knotHTML(){const s=S.pick.S[0],w=S.pick.W[0];
+ if(s&&w)return `Ваша опора — «${esc(s)}», но рост тормозит «${esc(w)}».`;
+ if(w)return `Рост тормозит «${esc(w)}».`;
+ return `Ваша опора — «${esc(s||"")}», но пока она работает не на полную.`}
+
+/* SWOT-карта картинкой (canvas → PNG): только ответы человека, без выводов */
+const MAPC={S:["#2F7A4B","#DCEADF"],W:["#8F2F3A","#F0DADC"],O:["#2A5F9E","#DBE5F1"],T:["#9A6710","#F1E4CB"]};
+function wrap(c,t,w){const out=[];let line="";for(const word of String(t).split(" ")){const x=line?line+" "+word:word;
+ if(c.measureText(x).width>w&&line){out.push(line);line=word}else line=x}if(line)out.push(line);return out}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+async function mapPNG(){
+ try{await Promise.all([document.fonts.load('600 40px Oswald'),document.fonts.load('600 26px Manrope'),document.fonts.load('400 26px Manrope')])}catch(e){}
+ const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+ x.fillStyle="#F0EDE4";x.fillRect(0,0,W,H);
+ x.fillStyle="#D42B20";x.font='600 30px Oswald, "Arial Narrow", Arial';x.fillText("FBT ONLINE · SWOT-КАРТА",60,86);
+ const nm=S.name.trim()||S.biz||"Мой бизнес";
+ x.fillStyle="#221E1A";x.font='600 58px Oswald, "Arial Narrow", Arial';wrap(x,nm,W-120).slice(0,2).forEach((l,i)=>x.fillText(l,60,160+i*64));
+ const ty=TYPES[sitCode()];x.font='600 28px Manrope, Arial';x.fillStyle="#6F675D";x.fillText("Тип ситуации: "+ty.n,60,262);
+ const gx=60,gy=300,g=20,cw=(W-120-g)/2,ch=(H-gy-130-g)/2;
+ ORDER.forEach((k,i)=>{const X=gx+(i%2)*(cw+g),Y=gy+Math.floor(i/2)*(ch+g),[fg,bg]=MAPC[k];
+  x.fillStyle=bg;rr(x,X,Y,cw,ch,22);x.fill();
+  x.fillStyle=fg;x.font='600 34px Oswald, "Arial Narrow", Arial';x.fillText(k+" · "+Q[k].n,X+28,Y+56);
+  x.font='400 26px Manrope, Arial';x.fillStyle="#221E1A";let yy=Y+104;
+  (S.pick[k].length?S.pick[k]:["—"]).forEach(it=>{const ls=wrap(x,it,cw-80);
+   ls.forEach((l,j)=>{if(yy>Y+ch-20)return;if(!j){x.fillStyle=fg;x.fillText("•",X+28,yy);x.fillStyle="#221E1A"}x.fillText(l,X+54,yy);yy+=34});yy+=12});
+ });
+ x.fillStyle="#6F675D";x.font='400 24px Manrope, Arial';x.fillText("Стратегию по этой карте даёт куратор FBT · fbt-online.pages.dev/swot",60,H-56);
+ return c.toDataURL("image/png");
+}
+let mapURL="",mapSig="";
+async function drawMap(){const s=sig();if(mapSig!==s||!mapURL){mapURL=await mapPNG();mapSig=s}
+ const im=$("mapimg"),a=$("save");if(im)im.src=mapURL;if(a)a.href=mapURL}
+
 function mapHTML(cur){
  return `<div class="map">${ORDER.map(k=>{const p=S.pick[k];
   return `<div class="q q${k.toLowerCase()} ${cur===k?"on":""}"><b>${k} · ${Q[k].n}</b>${p.length?p.map(x=>`<span>• ${esc(x)}</span>`).join(""):`<span class="e">пока пусто</span>`}</div>`}).join("")}</div>`;
@@ -178,7 +260,7 @@ function render(){
   <h1>SWOT вашего бизнеса за 5 минут</h1>
   <p class="lead">Посмотрите на свой бизнес со стороны: что уже работает, что тормозит, где рост и где риски.</p>
   <img class="hero" src="assets/img/swot-hero.jpg?v=1" width="1200" height="800" alt="SWOT-карта: сильные и слабые стороны, возможности и угрозы">
-  <ul class="gets"><li>Карту бизнеса на одном экране</li><li>Бесплатную обратную связь от куратора FBT</li><li>Стратегию: с чего начать рост</li></ul>
+  <ul class="gets"><li>Карту бизнеса картинкой и тип вашей ситуации</li><li>Бесплатную обратную связь от куратора FBT</li><li>Стратегию: с чего начать рост</li></ul>
   <div class="facts"><span>4 шага</span><span>5 минут</span><span>Бесплатно</span></div>
   <button type="button" class="btn shine" id="go">Пройти анализ</button>
   <p class="agree">Продолжая, вы соглашаетесь с <a href="privacy.html">политикой конфиденциальности</a></p>
@@ -198,8 +280,28 @@ function render(){
   ${mapHTML(k)}`;
   ok=p.length>0;fh=ok?`Выбрано ${p.length} из ${MAX}`:"Выберите хотя бы 1";
  } else {
+  const ty=TYPES[sitCode()],er=errors();
   h=`<h1>${S.name.trim()?esc(S.name.trim())+": в":"В"}аша SWOT-карта готова</h1>
-  ${mapHTML()}
+  <div class="card">
+   <div class="type"><span class="ico" aria-hidden="true">${ty.i}</span><div><small>Тип вашей ситуации</small><b>${ty.n}</b></div></div>
+   <p style="margin:12px 0 0">${ty.t}</p>
+   <p class="knot">${knotHTML()}<span>Как развязать этот узел, скажет куратор FBT.</span></p>
+  </div>
+  <div class="card">
+   <span class="lbl">Ваша карта</span>
+   <img class="mapimg" id="mapimg" width="1080" height="1350" alt="SWOT-карта с вашими ответами">
+   <a class="btn gh save" id="save" download="swot-karta.png" href="#">⬇ Сохранить картинку</a>
+   <p class="hint" style="margin-top:8px">Не скачалось? Нажмите на картинку и удерживайте.</p>
+  </div>
+  <div class="card">
+   <span class="lbl">Проверьте себя: 3 частые ошибки</span>
+   <ul class="errs">${er.map(e=>`<li>${esc(e)}</li>`).join("")}</ul>
+  </div>
+  <div class="card">
+   <span class="lbl">Вопрос на подумать до звонка</span>
+   <p class="ask">${esc(question())}</p>
+   <p class="mut sm" style="margin:0">Запишите ответ — с ним разговор с куратором будет полезнее.</p>
+  </div>
   <div class="card gift">
    <h2>Стратегия для вас — бесплатно</h2>
    <p>Куратор FBT посмотрит ответы, свяжется с вами в ближайшее время и даст бесплатную обратную связь.</p>
@@ -209,6 +311,7 @@ function render(){
   <button type="button" class="btn gh" id="edit">Изменить ответы</button>`;
  }
  v.innerHTML=h;
+ if(st===5)drawMap();
  $("foot").style.display=(st===5||intro)?"none":"";
  $("next").disabled=!ok;$("fh").textContent=fh;
  save();
@@ -216,12 +319,13 @@ function render(){
 function go(to){
  S.step=to;
  if(to>=1&&to<=4)ev("swot_step",{q:ORDER[to-1]});
- if(to===5){upload();if(!S.done){S.done=1;ev("swot_done",{biz:S.biz,n:ORDER.map(k=>S.pick[k].length).join("")})}}
+ if(to===5){upload();if(!S.done){S.done=1;ev("swot_done",{biz:S.biz,n:ORDER.map(k=>S.pick[k].length).join(""),type:sitCode()})}}
  render();try{scrollTo(0,0)}catch(e){}
 }
 document.addEventListener("click",e=>{
  const a=e.target.closest("#get");
- if(a){upload(true);ev("swot_bot",{});return}           // переход в бота — ссылка открывается сама (в Telegram — через tg-app.js)
+ if(a){upload(true);ev("swot_bot",{});return}
+ if(e.target.closest("#save")){if(!mapURL)e.preventDefault();ev("swot_save",{});return}           // переход в бота — ссылка открывается сама (в Telegram — через tg-app.js)
  const b=e.target.closest("button");if(!b)return;
  if(b.dataset.biz){S.biz=b.dataset.biz;if(!S.started){S.started=1;ev("swot_start",{biz:S.biz})}render();}
  else if(b.dataset.k){const p=S.pick[b.dataset.k],o=b.dataset.o,i=p.indexOf(o);
