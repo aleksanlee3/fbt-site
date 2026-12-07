@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWOT за 5 минут · FBT Online</title>
+<meta name="description" content="Короткий SWOT-разбор вашего бизнеса: 4 вопроса кликами, стратегию бесплатно составит наставник FBT.">
+<link rel="icon" href="assets/logo/favicon-64.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Manrope:wght@400;600;700&display=swap">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="assets/tg-app.js?v=5.83"></script>
+<!--
+  07.12.2026 · Claude · лид-магнит «SWOT за 5 минут» (просьба Александра 07.12).
+  Мини-версия тетради «SWOT → одно решение» (fbt-swot.netlify.app) для тех, кто пришёл с рекламы и оставил анкету.
+  Путь: сфера → S, W, O, T (до 4 вариантов кликом, можно свой) → «Получить стратегию» → бот start=swot_<id>.
+  Ответы уходят на сервер бота (POST /api/swot) до перехода; бот фиксирует человека, а наставнику
+  присылает ответы + готовые стратегии. Самому человеку советы на странице НЕ показываем (решение Александра).
+  События (журнал бота /sobytiya + Clarity): swot_open, swot_start, swot_step {q}, swot_done, swot_bot. UTM — в каждом событии.
+-->
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F0EDE4,#181614);--card:light-dark(#FAF7F1,#221F1C);--ink:light-dark(#221E1A,#EFE9DF);--mut:light-dark(#6F675D,#A69D90);--line:light-dark(#DAD2C3,#37322C);
+--red:light-dark(#D42B20,#EC5846);--on:light-dark(#fff,#181614);
+--S:light-dark(#2F7A4B,#7DC597);--St:light-dark(#DCEADF,#1E2E23);--W:light-dark(#8F2F3A,#E58A94);--Wt:light-dark(#F0DADC,#36212A);
+--O:light-dark(#2A5F9E,#8AB3E8);--Ot:light-dark(#DBE5F1,#1C2939);--T:light-dark(#9A6710,#E2B460);--Tt:light-dark(#F1E4CB,#33291A);
+--d:"Oswald","Arial Narrow",Arial,sans-serif;--b:"Manrope","Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--b);overflow-x:clip}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--O);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px 120px}
+.top{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mut)}
+.top b{font-family:var(--d);color:var(--red);font-weight:600;letter-spacing:.02em}
+.bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);transition:width .3s}
+h1{font:600 clamp(28px,7vw,42px)/1.08 var(--d);margin:22px 0 8px;text-wrap:balance}
+h2{font:600 24px/1.15 var(--d);margin:0 0 6px}
+p{margin:0 0 14px}.mut{color:var(--mut)}.sm{font-size:14px}
+.map{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0 20px}
+.q{border-radius:10px;padding:10px 12px;min-height:74px;background:var(--t);border:2px solid transparent;font-size:14px;line-height:1.35}
+.q.on{border-color:var(--c)}
+.q b{display:block;font:600 15px var(--d);color:var(--c);margin-bottom:4px}
+.q span{display:block}.q span+span{margin-top:3px}.q .e{color:var(--mut)}
+.qs{--c:var(--S);--t:var(--St)}.qw{--c:var(--W);--t:var(--Wt)}.qo{--c:var(--O);--t:var(--Ot)}.qt{--c:var(--T);--t:var(--Tt)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{min-height:44px;padding:9px 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;text-align:left;line-height:1.3}
+.chip[aria-pressed=true]{background:var(--c,var(--red));border-color:var(--c,var(--red));color:var(--on)}
+.own{display:flex;gap:8px;margin-top:6px}
+.own input{flex:1;height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:10px;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.gh{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.big{width:100%;min-height:56px;font-size:18px}
+.btn:disabled{opacity:.4;cursor:default}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.foot .in{max-width:640px;margin:0 auto;display:flex;gap:10px;justify-content:space-between;align-items:center}
+.hint{font-size:13px;color:var(--mut);text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:12px 0}
+.card ul{margin:8px 0 14px;padding-left:20px}.card li{margin:4px 0}
+.note{font-size:13px;color:var(--mut);margin-top:24px}
+.note a{color:inherit}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+@media(max-width:380px){.q{font-size:13px;padding:8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><b>FBT Online</b><div class="bar"><i id="bar"></i></div><span id="cnt"></span></div>
+  <div id="view" data-clarity-mask="true"></div>
+  <p class="note">Ответы видит только наставник FBT. <a href="privacy.html">Конфиденциальность</a></p>
+</div>
+<div class="foot" id="foot"><div class="in"><button class="btn gh" id="back" type="button">← Назад</button><span class="hint" id="fh"></span><button class="btn" id="next" type="button">Далее →</button></div></div>
+<script src="config.js?v=5.81"></script>
+<script>
+{
+const C=window.FBT_CONFIG||{};
+const BOT=C.bot||"fbt_online_bot";
+const API=(C.botApi||"").replace(/\/$/,"");
+const q=new URLSearchParams(location.search);
+const TEST=/[?&](test|demo)\b/.test(location.search)?1:0;
+const MAX=4;
+const Q={
+ S:{n:"Сильные стороны",ask:"Что у вас уже хорошо работает?",sub:"То, за что клиенты платят и возвращаются.",
+  o:["Качественный продукт — хвалят в отзывах","Постоянные клиенты возвращаются","Клиенты приходят по рекомендации","Удобное место, много людей рядом","Цена ниже, чем у конкурентов","Я глубоко знаю свой продукт","Надёжная команда","Быстро делаем и доставляем"]},
+ W:{n:"Слабые стороны",ask:"Что тормозит бизнес прямо сейчас?",sub:"Это внутри бизнеса, значит, вы можете это изменить.",
+  o:["Нет системы продаж — ждём, пока придут","Всё держится на мне","Нет учёта: не знаю реальную прибыль","Слабые соцсети и реклама","Нет базы клиентов","Не хватает людей, текучка","Низкая наценка","Нет плана на год"]},
+ O:{n:"Возможности",ask:"Что снаружи может помочь вам вырасти?",sub:"Рынок, люди и тренды вокруг вас.",
+  o:["Клиенты ищут в Instagram и Telegram","Растёт спрос на доставку и онлайн","Рядом новые офисы, дома, поток людей","Есть партнёры в смежной нише","Старые клиенты, которым давно не писали","Можно продавать компаниям, а не только людям","Выставки и мероприятия","Программы поддержки и льготные кредиты"]},
+ T:{n:"Угрозы",ask:"Что снаружи может навредить?",sub:"Повлиять на это нельзя, можно только подготовиться.",
+  o:["Приходят новые конкуренты","Поставщики поднимают цены","Дорожает аренда","Зависим от одного поставщика или клиента","Падает спрос, сезонность","Может уйти ключевой сотрудник","Реклама дорожает","Меняются законы и налоги"]}
+};
+const BIZ=["Торговля","Услуги","Общепит","Онлайн","Производство","Другое"];
+const ORDER=["S","W","O","T"];
+const N=6;              // экраны: 0 старт · 1–4 S W O T · 5 итог
+const KEY="fbt-swot-v1";
+const rid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g,"").slice(0,20);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* метки рекламы: первый заход не перезаписываем (как assets/fbt.js) */
+(()=>{const u={};let any=false;["source","medium","campaign","content","term","id"].forEach(k=>{const v=String(q.get("utm_"+k)||"").replace(/[^\w\-.:|]/g,"").slice(0,80);if(v){u[k]=v;any=true}});
+ if(any&&!ls.get("fbt_utm",null))ls.set("fbt_utm",u);})();
+const UTM=Object.assign({},ls.get("fbt_utm",{})||{});
+["source","medium","campaign","content","term"].forEach(k=>{const v=String(q.get("utm_"+k)||"").replace(/[^\w\-.:|]/g,"").slice(0,80);if(v)UTM["now_"+k]=v});
+let anon=ls.get("fbt_anon","");
+if(!/^[a-z0-9]{12,32}$/.test(anon)){anon=rid();ls.set("fbt_anon",anon)}
+const token=ls.get("fbt_token","");
+
+let S=ls.get(KEY,null);
+const fresh=()=>({v:1,id:rid(),step:0,biz:"",name:"",pick:{S:[],W:[],O:[],T:[]},own:{S:[],W:[],O:[],T:[]},up:"",started:0,done:0});
+if(!S||S.v!==1||!S.id)S=fresh();
+const save=()=>ls.set(KEY,S);
+
+function ev(name,data){
+ const d=Object.assign({page:"swot",utm:UTM.source||UTM.now_source||"",camp:UTM.campaign||UTM.now_campaign||"",tg:document.documentElement.classList.contains("tg")?1:0},data||{});
+ try{if(window.clarity)window.clarity("event",name)}catch(e){}
+ if(!API)return;
+ const body=token?{token}:{anon};
+ Object.assign(body,{event:name,data:d,eid:rid().slice(0,24),v:"sw1",test:TEST});
+ try{fetch(API+"/api/event",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),keepalive:true}).catch(()=>{})}catch(e){}
+}
+const payload=()=>({id:S.id,anon,biz:S.biz,name:S.name.trim().slice(0,60),S:S.pick.S,W:S.pick.W,O:S.pick.O,T:S.pick.T,utm:UTM,test:TEST,tg:document.documentElement.classList.contains("tg")?1:0});
+const sig=()=>JSON.stringify(payload());
+let upBusy=false,tries=0;
+function upload(keep){
+ if(!API||(S.up===sig()&&!keep))return;
+ if(upBusy&&!keep)return;
+ upBusy=true;const s=sig();
+ fetch(API+"/api/swot",{method:"POST",headers:{"Content-Type":"application/json"},body:s,keepalive:!!keep})
+  .then(r=>{if(!r.ok)throw 0;S.up=s;save()})
+  .catch(()=>{if(!keep&&++tries<4)setTimeout(()=>{upBusy=false;upload()},1500*tries)})
+  .finally(()=>{upBusy=false});
+}
+const botLink=()=>"https://t.me/"+BOT+"?start=swot_"+S.id;
+
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const opts=k=>[...Q[k].o,...S.own[k]];
+
+function mapHTML(cur){
+ return `<div class="map">${ORDER.map(k=>{const p=S.pick[k];
+  return `<div class="q q${k.toLowerCase()} ${cur===k?"on":""}"><b>${k} · ${Q[k].n}</b>${p.length?p.map(x=>`<span>• ${esc(x)}</span>`).join(""):`<span class="e">пока пусто</span>`}</div>`}).join("")}</div>`;
+}
+function render(){
+ const st=S.step,v=$("view");
+ $("bar").style.width=Math.round(st/(N-1)*100)+"%";
+ $("cnt").textContent=st===0?"старт":st<5?`${st} из 4`:"готово";
+ $("back").style.visibility=st===0?"hidden":"visible";
+ let h="",ok=true,fh="";
+ if(st===0){
+  h=`<h1>SWOT вашего бизнеса за 5 минут</h1>
+  <p class="mut">4 вопроса, ответы кликом. По ним наставник FBT бесплатно составит для вас стратегию: с чего начать рост и как защититься от рисков.</p>
+  ${mapHTML()}
+  <h2>Чем вы занимаетесь?</h2>
+  <div class="chips">${BIZ.map(b=>`<button type="button" class="chip" data-biz="${esc(b)}" aria-pressed="${S.biz===b}">${esc(b)}</button>`).join("")}</div>
+  <div class="own"><input id="name" maxlength="60" autocomplete="organization" placeholder="Название или чем торгуете (необязательно)" value="${esc(S.name)}"></div>`;
+  ok=!!S.biz;fh=ok?"":"Выберите сферу";
+ } else if(st<5){
+  const k=ORDER[st-1],qq=Q[k],p=S.pick[k];
+  h=`<h1>${esc(qq.ask)}</h1><p class="mut">${esc(qq.sub)} Выберите до ${MAX} вариантов, первый — самый важный.</p>
+  <div class="chips q${k.toLowerCase()}">${opts(k).map(o=>{const i=p.indexOf(o);
+   return `<button type="button" class="chip" data-k="${k}" data-o="${esc(o)}" aria-pressed="${i>=0}">${i===0?"★ ":""}${esc(o)}</button>`}).join("")}</div>
+  <form class="own" id="ownf"><input id="ownin" maxlength="80" placeholder="Свой вариант"><button class="btn gh" type="submit">Добавить</button></form>
+  ${mapHTML(k)}`;
+  ok=p.length>0;fh=ok?`Выбрано ${p.length} из ${MAX}`:"Выберите хотя бы 1";
+ } else {
+  h=`<h1>${S.name.trim()?esc(S.name.trim())+": в":"В"}аша SWOT-карта готова</h1>
+  ${mapHTML()}
+  <div class="card">
+   <h2>Получите свою стратегию бесплатно</h2>
+   <p>Живой наставник FBT посмотрит ваши ответы и подготовит стратегию:</p>
+   <ul><li>как использовать ваши сильные стороны для роста;</li><li>что сделать в первую очередь на этой неделе;</li><li>как защититься от главной угрозы.</li></ul>
+   <p class="sm mut">Наставник свяжется с вами в Telegram в ближайшее время и даст обратную связь. Это бесплатно.</p>
+   <a class="btn big" id="get" href="${esc(botLink())}" target="_blank" rel="noopener">Получить стратегию в Telegram</a>
+   <p class="hint" style="margin-top:10px">Откроется бот FBT Online. Нажмите в нём «Старт».</p>
+  </div>
+  <button type="button" class="btn gh" id="edit">Изменить ответы</button>`;
+ }
+ v.innerHTML=h;
+ $("foot").style.display=st===5?"none":"";
+ $("next").disabled=!ok;$("fh").textContent=fh;
+ save();
+}
+function go(to){
+ S.step=to;
+ if(to>=1&&to<=4)ev("swot_step",{q:ORDER[to-1]});
+ if(to===5){upload();if(!S.done){S.done=1;ev("swot_done",{biz:S.biz,n:ORDER.map(k=>S.pick[k].length).join("")})}}
+ render();try{scrollTo(0,0)}catch(e){}
+}
+document.addEventListener("click",e=>{
+ const a=e.target.closest("#get");
+ if(a){upload(true);ev("swot_bot",{});return}           // переход в бота — ссылка открывается сама (в Telegram — через tg-app.js)
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.biz){S.biz=b.dataset.biz;if(!S.started){S.started=1;ev("swot_start",{biz:S.biz})}render();}
+ else if(b.dataset.k){const p=S.pick[b.dataset.k],o=b.dataset.o,i=p.indexOf(o);
+  if(i>=0)p.splice(i,1);else{if(p.length>=MAX){$("fh").textContent=`Можно выбрать до ${MAX}. Снимите один вариант.`;return}p.push(o);}render();}
+ else if(b.id==="next"&&S.step<5)go(S.step+1);
+ else if(b.id==="back"&&S.step>0)go(S.step-1);
+ else if(b.id==="edit")go(1);
+});
+document.addEventListener("input",e=>{if(e.target.id==="name"){S.name=e.target.value;save()}});
+document.addEventListener("submit",e=>{
+ if(e.target.id!=="ownf")return;e.preventDefault();
+ const k=ORDER[S.step-1],t=$("ownin").value.trim().slice(0,80);if(!t)return;
+ if(!opts(k).includes(t))S.own[k].push(t);
+ const p=S.pick[k];
+ if(!p.includes(t)){if(p.length>=MAX){$("fh").textContent=`Можно выбрать до ${MAX}. Снимите один вариант.`;return}p.push(t)}
+ render();
+});
+
+if(C.clarity&&!TEST){
+ (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script",C.clarity);
+ try{window.clarity("identify",anon);if(UTM.campaign||UTM.now_campaign)window.clarity("set","camp",UTM.campaign||UTM.now_campaign)}catch(e){}
+}
+render();
+ev("swot_open",{back:S.step>0?1:0,ref:document.referrer?String(document.referrer).slice(0,60):""});
+if(S.step===5)upload();
+}
+</script>
+</body>
+</html>
