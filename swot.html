@@ -83,7 +83,7 @@ p{margin:0 0 14px}.mut{color:var(--mut)}.sm{font-size:14px}
 @keyframes gShine{0%{left:-60%}55%,100%{left:130%}}
 @keyframes gGlow{0%,100%{box-shadow:0 10px 30px rgba(198,0,0,.32),0 0 0 0 rgba(198,0,0,.40)}50%{box-shadow:0 12px 36px rgba(198,0,0,.48),0 0 0 8px rgba(198,0,0,0)}}
 .card.gift{border:2px solid var(--red);background:light-dark(#FFF5F3,#2A1D1B);text-align:center}
-.card.gift h2{color:var(--red);font-size:26px}
+.card.gift h2{color:light-dark(#1E9E4A,#3DCB6E);font-size:32px;text-transform:uppercase;letter-spacing:.5px}
 /* финал: что человек получает сразу (без стратегии — она у куратора) */
 .type{display:flex;gap:14px;align-items:center;text-align:left}
 .type .ico{flex:none;width:60px;height:60px;border-radius:16px;background:light-dark(#F8DEDA,#3A1F1C);font-size:32px;line-height:60px;text-align:center}
@@ -303,7 +303,7 @@ function render(){
    <p class="mut sm" style="margin:0">Запишите ответ — с ним разговор с куратором будет полезнее.</p>
   </div>
   <div class="card gift">
-   <h2>Стратегия для вас — бесплатно</h2>
+   <h2>Ваша стратегия готова</h2>
    <p>Куратор FBT посмотрит ответы, свяжется с вами в ближайшее время и даст бесплатную обратную связь.</p>
    <a class="btn shine" id="get" href="${esc(botLink())}" target="_blank" rel="noopener">Забрать стратегию</a>
    <p class="hint" style="margin-top:10px">Откроется Telegram. Нажмите «Старт».</p>
