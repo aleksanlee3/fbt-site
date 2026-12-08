@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/logo/favicon-64.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Manrope:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="assets/tg-app.js?v=5.83"></script>
 <!--
@@ -22,23 +22,24 @@
   События (журнал бота /sobytiya + Clarity): swot_open, swot_intro (кнопка «Пройти анализ»), swot_start, swot_step {q}, swot_done, swot_save (скачал карту), swot_bot. UTM — в каждом событии.
 -->
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#F0EDE4,#181614);--card:light-dark(#FAF7F1,#221F1C);--ink:light-dark(#221E1A,#EFE9DF);--mut:light-dark(#6F675D,#A69D90);--line:light-dark(#DAD2C3,#37322C);
---red:light-dark(#D42B20,#EC5846);--on:light-dark(#fff,#181614);
---S:light-dark(#2F7A4B,#7DC597);--St:light-dark(#DCEADF,#1E2E23);--W:light-dark(#8F2F3A,#E58A94);--Wt:light-dark(#F0DADC,#36212A);
---O:light-dark(#2A5F9E,#8AB3E8);--Ot:light-dark(#DBE5F1,#1C2939);--T:light-dark(#9A6710,#E2B460);--Tt:light-dark(#F1E4CB,#33291A);
---d:"Oswald","Arial Narrow",Arial,sans-serif;--b:"Manrope","Segoe UI",Arial,sans-serif}
+:root{color-scheme:light;
+--bg:#FFFFFF;--card:#FFFFFF;--soft:#F5F5F7;--ink:#1D1D1F;--mut:#6E6E73;--line:rgba(29,29,31,.14);
+--red:#C60000;--on:#fff;
+--S:#2F7A4B;--St:#DCEADF;--W:#8F2F3A;--Wt:#F0DADC;
+--O:#2A5F9E;--Ot:#DBE5F1;--T:#9A6710;--Tt:#F1E4CB;
+--d:"Golos Text","Segoe UI",Arial,sans-serif;--b:"Golos Text","Segoe UI",Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--b);overflow-x:clip}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--O);outline-offset:2px}
 .wrap{max-width:640px;margin:0 auto;padding:18px 16px 120px}
+.wrap.main{padding-top:22px}
 .top{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mut)}
 .top b{font-family:var(--d);color:var(--red);font-weight:600;letter-spacing:.02em}
 .bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--red);transition:width .3s}
-h1{font:600 clamp(28px,7vw,42px)/1.08 var(--d);margin:22px 0 8px;text-wrap:balance}
-h2{font:600 24px/1.15 var(--d);margin:0 0 6px}
+h1{font:700 clamp(26px,7vw,38px)/1.12 var(--d);letter-spacing:-.02em;margin:18px 0 10px;text-wrap:balance}
+h2{font:700 24px/1.15 var(--d);letter-spacing:-.01em;margin:0 0 6px}
 p{margin:0 0 14px}.mut{color:var(--mut)}.sm{font-size:14px}
 .map{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0 20px}
 .q{border-radius:10px;padding:10px 12px;min-height:74px;background:var(--t);border:2px solid transparent;font-size:14px;line-height:1.35}
@@ -64,7 +65,7 @@ p{margin:0 0 14px}.mut{color:var(--mut)}.sm{font-size:14px}
 .note a{color:inherit}
 /* вступление */
 .intro{text-align:center;padding-top:6px}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;background:light-dark(#F8DEDA,#3A1F1C);color:var(--red);font:600 13px/1 var(--b);letter-spacing:.06em;text-transform:uppercase}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;background:#F8DEDA;color:var(--red);font:600 13px/1 var(--b);letter-spacing:.06em;text-transform:uppercase}
 .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red)}
 .intro h1{font-size:clamp(32px,8.5vw,50px);margin:16px 0 10px}
 .lead{font-size:18px;color:var(--mut);max-width:30em;margin:0 auto 16px}
@@ -82,32 +83,86 @@ p{margin:0 0 14px}.mut{color:var(--mut)}.sm{font-size:14px}
 @media (prefers-reduced-motion:no-preference){.shine{animation:gGlow 2.4s ease-in-out infinite}.shine::after{animation:gShine 2.8s ease-in-out infinite}}
 @keyframes gShine{0%{left:-60%}55%,100%{left:130%}}
 @keyframes gGlow{0%,100%{box-shadow:0 10px 30px rgba(198,0,0,.32),0 0 0 0 rgba(198,0,0,.40)}50%{box-shadow:0 12px 36px rgba(198,0,0,.48),0 0 0 8px rgba(198,0,0,0)}}
-.card.gift{border:2px solid var(--red);background:light-dark(#FFF5F3,#2A1D1B);text-align:center}
-.card.gift h2{color:light-dark(#1F7A4D,#5FB58A);font-size:clamp(18px,6.8vw,32px);text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+.card.gift{border:2px solid var(--red);background:#FFF5F3;text-align:center}
+.card.gift h2{color:#1F7A4D;font-size:clamp(16px,5.2vw,26px);font-weight:800;text-transform:uppercase;letter-spacing:0;white-space:nowrap}
 /* финал: что человек получает сразу (без стратегии — она у куратора) */
 .type{display:flex;gap:14px;align-items:center;text-align:left}
-.type .ico{flex:none;width:60px;height:60px;border-radius:16px;background:light-dark(#F8DEDA,#3A1F1C);font-size:32px;line-height:60px;text-align:center}
+.type .ico{flex:none;width:60px;height:60px;border-radius:16px;background:#F8DEDA;font-size:32px;line-height:60px;text-align:center}
 .type small{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
 .type b{display:block;font:600 28px/1.1 var(--d);color:var(--red)}
 .knot{border-left:4px solid var(--red);padding:2px 0 2px 14px;margin:14px 0 0;font-weight:600}
 .knot span{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:4px}
 .lbl{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:6px}
-.mapimg{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin:8px 0 12px;background:#F0EDE4}
+.mapimg{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin:8px 0 12px;background:#fff}
 .save{width:100%}
 .errs{list-style:none;padding:0;margin:8px 0 0}
 .errs li{display:flex;gap:10px;margin:10px 0;line-height:1.45}
-.errs li::before{content:"✕";flex:none;width:24px;height:24px;border-radius:50%;background:light-dark(#F0DADC,#36212A);color:var(--W);font:700 13px/24px var(--b);text-align:center}
+.errs li::before{content:"✕";flex:none;width:24px;height:24px;border-radius:50%;background:#F0DADC;color:var(--W);font:700 13px/24px var(--b);text-align:center}
 .ask{font:600 20px/1.3 var(--d);margin:4px 0 6px}
+
+/* 08.12 стиль IC (как «Бизнес-архетип»): белый фон, Golos Text, шапка IC, карточки-варианты */
+.hdr{border-bottom:1px solid var(--line);background:#fff}
+.hdr .in{max-width:640px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand img{width:30px;height:30px}
+.brand b{display:block;font-size:11.5px;letter-spacing:.08em;font-weight:700}
+.brand span{display:block;font-size:12.5px;color:var(--mut);margin-top:1px}
+.hdr a.tg{font-size:14px;font-weight:500;color:var(--ink);text-decoration:none;white-space:nowrap}
+.prog{margin:4px 0 6px}
+.prog .t{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.prog .t span{color:var(--mut)}
+.segs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 6px}
+.segs i{height:5px;border-radius:3px;background:#E8E8ED;overflow:hidden}
+.segs i.on{background:var(--red)}
+.segs i.now{background:linear-gradient(90deg,var(--red) 18%,#E8E8ED 18%)}
+.labs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:11.5px;color:var(--mut)}
+.labs>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.labs b{color:var(--ink);font-weight:600}
+.tip{background:var(--soft);border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#3A3A3C}
+.opts{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.opts .chip{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);text-align:left;font-weight:500;font-size:16px;line-height:1.3;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.opts .chip .mk{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px dashed #C7C7CC;display:grid;place-items:center;font:700 14px/1 var(--b);font-style:normal;color:#fff}
+.opts .chip[aria-pressed=true]{background:#fff;color:var(--ink);border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.opts .chip[aria-pressed=true] .mk{border:0;background:var(--red)}
+.opts.let .chip .mk{border:0;border-radius:8px;background:var(--soft);color:var(--mut)}
+.opts.let .chip[aria-pressed=true] .mk{background:var(--red);color:#fff}
+.own input{border-radius:14px}
+.btn{border-radius:999px}
+.btn.gh{border:1px solid var(--line)}
+.foot{background:rgba(255,255,255,.96);backdrop-filter:blur(8px)}
+.sitefoot{border-top:1px solid var(--line);margin-top:28px;padding:22px 16px 30px;text-align:center;font-size:13.5px;color:var(--mut);line-height:1.6}
+.sitefoot a{color:var(--ink)}
+.eyebrow{background:#E8F5EC;color:#1F7A4D;font:600 13px/1 var(--b);letter-spacing:.08em}
+.eyebrow::before{background:#1F9D55}
+.facts span{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:15px}
+.facts span:last-child{background:#fff;border-color:var(--line);color:var(--ink)}
+.facts svg{width:18px;height:18px}
+.shine{border-radius:999px;font:600 19px/1 var(--b);letter-spacing:0;text-transform:none;min-height:60px;background:linear-gradient(180deg,#E01010,#C00000)}
+.shine svg{width:20px;height:20px;margin-left:4px}
+.card{border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card.gift{border-radius:20px;background:#FFF7F7}
+.card.gift .shine{font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.type b{font-weight:700;font-size:26px;letter-spacing:-.01em}
+.ask{font-weight:700;font-size:19px}
+.hero{aspect-ratio:3/2;border-radius:0;background:#fff;margin:4px 0 12px}
+.intro h1{font-size:clamp(30px,8vw,44px)}
+.lead{color:#3A3A3C}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 @media(max-width:380px){.q{font-size:13px;padding:8px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top"><b>FBT Online</b><div class="bar"><i id="bar"></i></div><span id="cnt"></span></div>
+<header class="hdr"><div class="in">
+  <a class="brand" href="index.html"><img src="assets/logo/impact-consulting.png" alt="" width="30" height="30"><span><b>IMPACT CONSULTING</b><span>FBT Online</span></span></a>
+  <a class="tg" href="https://t.me/Consultant_IC" target="_blank" rel="noopener">Написать в Telegram</a>
+</div></header>
+<div class="wrap main">
+  <div class="top" style="display:none"><div class="bar"><i id="bar"></i></div><span id="cnt"></span></div>
+  <div class="prog" id="prog"></div>
   <div id="view" data-clarity-mask="true"></div>
   <p class="note">Ответы видит только куратор FBT. <a href="privacy.html">Конфиденциальность</a></p>
 </div>
+<footer class="sitefoot">© 2026 Impact Consulting · FBT Online.<br>Все права защищены.<br><a href="privacy.html">Политика конфиденциальности</a></footer>
 <div class="foot" id="foot"><div class="in"><button class="btn gh" id="back" type="button">← Назад</button><span class="hint" id="fh"></span><button class="btn" id="next" type="button">Далее →</button></div></div>
 <script src="config.js?v=5.81"></script>
 <script>
@@ -220,22 +275,22 @@ function wrap(c,t,w){const out=[];let line="";for(const word of String(t).split(
  if(c.measureText(x).width>w&&line){out.push(line);line=word}else line=x}if(line)out.push(line);return out}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 async function mapPNG(){
- try{await Promise.all([document.fonts.load('600 40px Oswald'),document.fonts.load('600 26px Manrope'),document.fonts.load('400 26px Manrope')])}catch(e){}
+ try{await Promise.all([document.fonts.load('700 40px "Golos Text"'),document.fonts.load('600 26px "Golos Text"'),document.fonts.load('400 26px "Golos Text"')])}catch(e){}
  const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
- x.fillStyle="#F0EDE4";x.fillRect(0,0,W,H);
- x.fillStyle="#D42B20";x.font='600 30px Oswald, "Arial Narrow", Arial';x.fillText("FBT ONLINE · SWOT-КАРТА",60,86);
+ x.fillStyle="#FFFFFF";x.fillRect(0,0,W,H);
+ x.fillStyle="#D42B20";x.font='600 30px "Golos Text", Arial';x.fillText("FBT ONLINE · SWOT-КАРТА",60,86);
  const nm=S.name.trim()||S.biz||"Мой бизнес";
- x.fillStyle="#221E1A";x.font='600 58px Oswald, "Arial Narrow", Arial';wrap(x,nm,W-120).slice(0,2).forEach((l,i)=>x.fillText(l,60,160+i*64));
- const ty=TYPES[sitCode()];x.font='600 28px Manrope, Arial';x.fillStyle="#6F675D";x.fillText("Тип ситуации: "+ty.n,60,262);
+ x.fillStyle="#221E1A";x.font='600 58px "Golos Text", Arial';wrap(x,nm,W-120).slice(0,2).forEach((l,i)=>x.fillText(l,60,160+i*64));
+ const ty=TYPES[sitCode()];x.font='600 28px "Golos Text", Arial';x.fillStyle="#6F675D";x.fillText("Тип ситуации: "+ty.n,60,262);
  const gx=60,gy=300,g=20,cw=(W-120-g)/2,ch=(H-gy-130-g)/2;
  ORDER.forEach((k,i)=>{const X=gx+(i%2)*(cw+g),Y=gy+Math.floor(i/2)*(ch+g),[fg,bg]=MAPC[k];
   x.fillStyle=bg;rr(x,X,Y,cw,ch,22);x.fill();
-  x.fillStyle=fg;x.font='600 34px Oswald, "Arial Narrow", Arial';x.fillText(k+" · "+Q[k].n,X+28,Y+56);
-  x.font='400 26px Manrope, Arial';x.fillStyle="#221E1A";let yy=Y+104;
+  x.fillStyle=fg;x.font='600 34px "Golos Text", Arial';x.fillText(k+" · "+Q[k].n,X+28,Y+56);
+  x.font='400 26px "Golos Text", Arial';x.fillStyle="#221E1A";let yy=Y+104;
   (S.pick[k].length?S.pick[k]:["—"]).forEach(it=>{const ls=wrap(x,it,cw-80);
    ls.forEach((l,j)=>{if(yy>Y+ch-20)return;if(!j){x.fillStyle=fg;x.fillText("•",X+28,yy);x.fillStyle="#221E1A"}x.fillText(l,X+54,yy);yy+=34});yy+=12});
  });
- x.fillStyle="#6F675D";x.font='400 24px Manrope, Arial';x.fillText("Стратегию по этой карте даёт куратор FBT · fbt-online.pages.dev/swot",60,H-56);
+ x.fillStyle="#6F675D";x.font='400 24px "Golos Text", Arial';x.fillText("Стратегию по этой карте даёт куратор FBT · fbt-online.pages.dev/swot",60,H-56);
  return c.toDataURL("image/png");
 }
 let mapURL="",mapSig="";
@@ -253,29 +308,30 @@ function render(){
  $("back").style.visibility=st===0?"hidden":"visible";
  let h="",ok=true,fh="";
  const intro=st===0&&!S.seen;
- document.querySelector(".top").style.display=intro?"none":"";
+ $("prog").innerHTML=(intro||st===5)?"":(st===0?`<div class="t">Шаг 0 · Ваша сфера<span>старт</span></div>`:`<div class="t">Шаг ${st} · ${Q[ORDER[st-1]].n}<span>${st} / 4</span></div>`)+
+  `<div class="segs">${ORDER.map((k,i)=>`<i class="${i+1<st?"on":i+1===st?"now":""}"></i>`).join("")}</div><div class="labs">${ORDER.map((k,i)=>i+1===st?`<b>${k} · ${Q[k].n.split(" ")[0]}</b>`:`<span>${k} · ${Q[k].n.split(" ")[0]}</span>`).join("")}</div>`;
  if(intro){
   h=`<div class="intro">
-  <span class="eyebrow">SWOT-анализ</span>
+  <span class="eyebrow">SWOT-анализ · FBT Online</span>
   <h1>SWOT вашего бизнеса за 5 минут</h1>
   <p class="lead">Посмотрите на свой бизнес со стороны: что уже работает, что тормозит, где рост и где риски.</p>
-  <img class="hero" src="assets/img/swot-hero.jpg?v=1" width="1200" height="800" alt="SWOT-карта: сильные и слабые стороны, возможности и угрозы">
+  <img class="hero" src="assets/img/swot-hero-ic.jpg?v=1" width="1200" height="800" alt="SWOT-карта: сильные и слабые стороны, возможности и угрозы">
   <ul class="gets"><li>Карту бизнеса картинкой и тип вашей ситуации</li><li>Бесплатную обратную связь от куратора FBT</li><li>Стратегию: с чего начать рост</li></ul>
-  <div class="facts"><span>4 шага</span><span>5 минут</span><span>Бесплатно</span></div>
-  <button type="button" class="btn shine" id="go">Пройти анализ</button>
+  <div class="facts"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>4 шага</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>5 минут</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1s6 1 6 1c2-4 6-4 6-1s-6 1-6 1"/></svg>Бесплатно</span></div>
+  <button type="button" class="btn shine" id="go">Пройти анализ<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
   <p class="agree">Продолжая, вы соглашаетесь с <a href="privacy.html">политикой конфиденциальности</a></p>
   </div>`;
  } else if(st===0){
   h=`<h1>Чем вы занимаетесь?</h1>
   <p class="mut">Выберите сферу. Дальше 4 вопроса, ответы кликом.</p>
-  <div class="chips">${BIZ.map(b=>`<button type="button" class="chip" data-biz="${esc(b)}" aria-pressed="${S.biz===b}">${esc(b)}</button>`).join("")}</div>
+  <div class="opts let">${BIZ.map((b,i)=>`<button type="button" class="chip" data-biz="${esc(b)}" aria-pressed="${S.biz===b}"><i class="mk">${"АБВГДЕ"[i]}</i>${esc(b)}</button>`).join("")}</div>
   <div class="own"><input id="name" maxlength="60" autocomplete="organization" placeholder="Название или чем торгуете (необязательно)" value="${esc(S.name)}"></div>`;
   ok=!!S.biz;fh=ok?"":"Выберите сферу";
  } else if(st<5){
   const k=ORDER[st-1],qq=Q[k],p=S.pick[k];
-  h=`<h1>${esc(qq.ask)}</h1><p class="mut">${esc(qq.sub)} Выберите до ${MAX} вариантов, первый — самый важный.</p>
-  <div class="chips q${k.toLowerCase()}">${opts(k).map(o=>{const i=p.indexOf(o);
-   return `<button type="button" class="chip" data-k="${k}" data-o="${esc(o)}" aria-pressed="${i>=0}">${i===0?"★ ":""}${esc(o)}</button>`}).join("")}</div>
+  h=`<h1>${esc(qq.ask)}</h1><p class="tip">${esc(qq.sub)} Выберите до ${MAX} вариантов. Нажимайте по порядку: первый — самый важный.</p>
+  <div class="opts q${k.toLowerCase()}">${opts(k).map(o=>{const i=p.indexOf(o);
+   return `<button type="button" class="chip" data-k="${k}" data-o="${esc(o)}" aria-pressed="${i>=0}"><i class="mk">${i>=0?i+1:""}</i>${esc(o)}</button>`}).join("")}</div>
   <form class="own" id="ownf"><input id="ownin" maxlength="80" placeholder="Свой вариант"><button class="btn gh" type="submit">Добавить</button></form>
   ${mapHTML(k)}`;
   ok=p.length>0;fh=ok?`Выбрано ${p.length} из ${MAX}`:"Выберите хотя бы 1";
@@ -305,7 +361,7 @@ function render(){
   <div class="card gift">
    <h2>Ваша стратегия готова</h2>
    <p>Куратор FBT посмотрит ответы, свяжется с вами в ближайшее время и даст бесплатную обратную связь.</p>
-   <a class="btn shine" id="get" href="${esc(botLink())}" target="_blank" rel="noopener">Забрать стратегию</a>
+   <a class="btn shine" id="get" href="${esc(botLink())}" target="_blank" rel="noopener">Забрать стратегию<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
    <p class="hint" style="margin-top:10px">Откроется Telegram. Нажмите «Старт».</p>
   </div>
   <button type="button" class="btn gh" id="edit">Изменить ответы</button>`;
