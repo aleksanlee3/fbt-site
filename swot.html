@@ -55,8 +55,9 @@ p{margin:0 0 14px}.mut{color:var(--mut)}.sm{font-size:14px}
 .btn.gh{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .btn.big{width:100%;min-height:56px;font-size:18px}
 .btn:disabled{opacity:.4;cursor:default}
-.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
-.foot .in{max-width:640px;margin:0 auto;display:flex;gap:10px;justify-content:space-between;align-items:center}
+/* 14.12: панель «Назад/Далее» — класс .qnav, НЕ .foot: assets/tg-app.js прячет .foot внутри Telegram (из-за этого в Telegram не было кнопки «Далее») */
+.qnav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.qnav .in{max-width:640px;margin:0 auto;display:flex;gap:10px;justify-content:space-between;align-items:center}
 .hint{font-size:13px;color:var(--mut);text-align:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:12px 0}
 .card ul{margin:8px 0 14px;padding-left:20px}.card li{margin:4px 0}
@@ -108,7 +109,7 @@ p{margin:0 0 14px}.mut{color:var(--mut)}.sm{font-size:14px}
   <div id="view" data-clarity-mask="true"></div>
   <p class="note">Ответы видит только куратор FBT. <a href="privacy.html">Конфиденциальность</a></p>
 </div>
-<div class="foot" id="foot"><div class="in"><button class="btn gh" id="back" type="button">← Назад</button><span class="hint" id="fh"></span><button class="btn" id="next" type="button">Далее →</button></div></div>
+<div class="qnav" id="qnav"><div class="in"><button class="btn gh" id="back" type="button">← Назад</button><span class="hint" id="fh"></span><button class="btn" id="next" type="button">Далее →</button></div></div>
 <script src="config.js?v=5.81"></script>
 <script>
 {
@@ -269,7 +270,7 @@ function render(){
   h=`<h1>Чем вы занимаетесь?</h1>
   <p class="mut">Выберите сферу. Дальше 4 вопроса, ответы кликом.</p>
   <div class="chips">${BIZ.map(b=>`<button type="button" class="chip" data-biz="${esc(b)}" aria-pressed="${S.biz===b}">${esc(b)}</button>`).join("")}</div>
-  <div class="own"><input id="name" maxlength="60" autocomplete="organization" placeholder="Название или чем торгуете (необязательно)" value="${esc(S.name)}"></div>`;
+  <div class="own"><input id="name" maxlength="60" enterkeyhint="next" autocomplete="organization" placeholder="Название или чем торгуете (необязательно)" value="${esc(S.name)}"></div>`;
   ok=!!S.biz;fh=ok?"":"Выберите сферу";
  } else if(st<5){
   const k=ORDER[st-1],qq=Q[k],p=S.pick[k];
@@ -312,7 +313,7 @@ function render(){
  }
  v.innerHTML=h;
  if(st===5)drawMap();
- $("foot").style.display=(st===5||intro)?"none":"";
+ $("qnav").style.display=(st===5||intro)?"none":"";
  $("next").disabled=!ok;$("fh").textContent=fh;
  save();
 }
@@ -336,6 +337,8 @@ document.addEventListener("click",e=>{
  else if(b.id==="edit")go(1);
 });
 document.addEventListener("input",e=>{if(e.target.id==="name"){S.name=e.target.value;save()}});
+/* Enter в поле «Название» = «Далее» (клавиатура телефона не должна мешать идти дальше) */
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="name"){e.preventDefault();e.target.blur();if(S.biz)go(1)}});
 document.addEventListener("submit",e=>{
  if(e.target.id!=="ownf")return;e.preventDefault();
  const k=ORDER[S.step-1],t=$("ownin").value.trim().slice(0,80);if(!t)return;
