@@ -278,6 +278,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
       .map(m => ({ role: m.role, content: String(m.content).slice(0, 20000) }))
       .concat([{ role: 'assistant', content: ai.text }]);
     if (token) await report(env, token, device, full, ai);
+    // 14.12: без кода бота куратор ещё ничего не получил — человек сам жмёт кнопку «Отправить разбор куратору»
+    if (!token) return ai.text.replace(/Куратор получил ваш результат и свяжется с вами[^\n]*/,
+      'Нажмите «Отправить разбор куратору» ниже: куратор получит ваш результат и бесплатно даст обратную связь по вашей ситуации.');
     return ai.text;
   })();
   if (waitUntil) waitUntil(job.catch(() => {}));
