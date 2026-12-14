@@ -217,7 +217,6 @@ textarea::placeholder{color:#8a9199}
       <li><svg><use href="#i-chat"/></svg>Пишите своими словами</li>
       <li><svg><use href="#i-gift"/></svg>Бесплатно</li>
     </ul>
-    <p class="once">Диагностику можно пройти 1 раз. Отвечайте спокойно и честно.</p>
   </section>
 
   <section class="chat" id="chat" data-clarity-mask="true" aria-live="polite"></section>
@@ -463,8 +462,14 @@ textarea::placeholder{color:#8a9199}
       if (!res) scrollDown();
     }).catch(function (e) {
       t.remove();
-      if (e && e.done) { syncFromBot(true); return; }       // уже пройдена (другая вкладка) — показываем карту
-      if (e && e.login) { S.messages.pop(); save(); TOKEN = ''; try { localStorage.removeItem('fbt_bm_token'); } catch (x) {} gate(); return; }
+      // 14.12: код бота не подошёл или диагностика по нему уже пройдена — молча продолжаем без кода (вход по прямой ссылке)
+      if (e && (e.done || e.login) && TOKEN) {
+        TOKEN = ''; KEYB = ''; try { localStorage.removeItem('fbt_bm_token'); } catch (x) {}
+        S.messages.pop(); save();
+        var me = chat.querySelectorAll('.msg.me'); if (me.length) me[me.length - 1].remove();
+        setTimeout(function () { ask(text); }, 0);   // busy снимется в следующем .then
+        return;
+      }
       // ответ не дошёл — убираем его из истории, текст возвращаем в строку ввода
       S.messages.pop(); save();
       var mine = chat.querySelectorAll('.msg.me'); if (mine.length) mine[mine.length - 1].remove();
@@ -520,6 +525,7 @@ textarea::placeholder{color:#8a9199}
           : '<a class="btn btn--main" id="toCurator" href="' + botLink(r) + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Отправить разбор куратору</a>' +
             '<p class="hint" id="sendHint">Куратор посмотрит ваши ответы и бесплатно подскажет, что делать дальше.</p>') +
         '<button type="button" class="btn" id="dl"><svg><use href="#i-down"/></svg>Сохранить карту</button>' +
+        '<button type="button" class="btn" id="again">Пройти ещё раз</button>' +
       '</div>';
     chat.appendChild(box);
     if (!auto) {
@@ -539,6 +545,8 @@ textarea::placeholder{color:#8a9199}
     }
     tgGuard();
     $('dl').addEventListener('click', function () { downloadPNG(r); });
+    // 14.12 (Александр): проходить можно сколько угодно раз. Новый проход — без личного кода бота, в конце кнопка в бота.
+    $('again').addEventListener('click', function () { again(); });
     if (animate) setTimeout(function () { box.previousSibling.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
   }
 
@@ -563,7 +571,7 @@ textarea::placeholder{color:#8a9199}
   function syncFromBot(force) {
     if (!BOTAPI || !TOKEN || S.demo) return Promise.resolve(null);
     return fetch(BOTAPI + '/api/aibm/' + TOKEN + devQ()).then(function (r) {
-      if (r.status === 404 || r.status === 403) { gate(); return null; }
+      if (r.status === 404 || r.status === 403) { TOKEN = ''; KEYB = ''; try { localStorage.removeItem('fbt_bm_token'); } catch (x) {} return null; }   // 14.12: без кода — просто дальше
       KEYB = '';                                   // ключ сработал (браузер привязан) — дальше хватает номера браузера
       return r.ok ? r.json() : null;
     }).then(function (d) {
@@ -587,6 +595,12 @@ textarea::placeholder{color:#8a9199}
     }
   }
 
+  function again() {
+    TOKEN = ''; KEYB = '';
+    try { localStorage.removeItem('fbt_bm_token'); } catch (e) {}
+    S = fresh(); save(); track('bm_again');
+    location.reload();
+  }
   function markSent() {
     var h = $('sendHint'); if (!h) return;
     h.className = 'hint ok';
@@ -853,7 +867,7 @@ textarea::placeholder{color:#8a9199}
     if (mic.classList.contains('is-rec')) stopVoice(); else startVoice();
   });
 
-  $('startBtn').addEventListener('click', function () { if (TOKEN || DEMO || !BOTAPI) start(); });
+  $('startBtn').addEventListener('click', function () { start(); });   // 14.12: вход по прямой ссылке, без бота
 
 
   /* ---------- Meta Pixel и Clarity (ID из config.js) ---------- */
@@ -873,8 +887,7 @@ textarea::placeholder{color:#8a9199}
   // 02.12: человек из бота — в Clarity его записи можно найти по номеру (utm_term = tg<номер>)
   try { if (window.clarity && q.get('utm_term')) window.clarity('set', 'tg', q.get('utm_term')); } catch (e) {}
   try { if (window.clarity) window.clarity('set', 'mode', TG ? 'telegram' : 'browser'); } catch (e) {}   // 04.12: окно в Telegram или браузер
-  if (!DEMO && BOTAPI && !TOKEN) gate();
-  else syncFromBot(false).then(resume);
+  if (TOKEN && !DEMO) syncFromBot(false).then(resume);   // 14.12: без кода бота страница сразу открыта
 })();
 </script>
 </body>

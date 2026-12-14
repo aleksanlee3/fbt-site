@@ -255,14 +255,18 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.ANTHROPIC_API_KEY && !env.OPENAI_API_KEY) return json({ error: 'no_key' }, 503);
   let body;
   try { body = await request.json(); } catch (e) { return json({ error: 'bad_json' }, 400); }
-  const token = String((body && body.token) || '');
-  if (!TOKEN_RE.test(token)) return json({ error: 'login' }, 403);
+  // 14.12.2026 (Александр): вход по прямой ссылке (из рекламы), проходить можно сколько угодно раз.
+  // Код бота (token) необязателен: есть — переписка идёт в бот как раньше; нет — просто отвечаем.
+  const raw = String((body && body.token) || '');
+  const token = TOKEN_RE.test(raw) ? raw : '';
   const device = String((body && body.device) || '');
   if (!DEV_RE.test(device)) return json({ error: 'login' }, 403);
   const key = /^[A-Za-z0-9_-]{6,32}$/.test(String(body.key || '')) ? String(body.key) : '';
-  const st = await botState(env, token, device, key);
-  if (st.error) return json({ error: st.error }, 403);
-  if (st.state === 'done') return json({ error: 'done' }, 409);
+  if (token) {
+    const st = await botState(env, token, device, key);
+    if (st.error) return json({ error: st.error }, 403);
+    if (st.state === 'done') return json({ error: 'done' }, 409);
+  }
   const messages = clean(body && body.messages);
   if (!messages) return json({ error: 'bad_messages' }, 400);
   // ответ ИИ и передача боту — в waitUntil: если человек закрыл вкладку на финале, функция всё равно
@@ -273,7 +277,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     const full = (body.messages || []).filter(m => m && (m.role === 'user' || m.role === 'assistant'))
       .map(m => ({ role: m.role, content: String(m.content).slice(0, 20000) }))
       .concat([{ role: 'assistant', content: ai.text }]);
-    await report(env, token, device, full, ai);
+    if (token) await report(env, token, device, full, ai);
     return ai.text;
   })();
   if (waitUntil) waitUntil(job.catch(() => {}));
