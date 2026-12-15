@@ -194,52 +194,59 @@
       return o;
     });
     function status(t, wait) { var s = $('.lola-st'); s.textContent = t; s.classList.toggle('wait', !!wait); }
-    /* субтитры (Александр 16.12): слово появляется, когда Лола его произносит. Точного времени слов WebRTC не даёт,
-       поэтому «часы» субтитров идут только пока из динамика реально звучит её голос (getOutputVolume),
-       а на паузах стоят. Строка до 2 строк, потом начинается новая. */
-    var queue = [], acc = 0, lastT = 0, quietSince = 0, subTimer = null, lastLola = '', line = null, lineLen = 0;
-    var MAXC = 60, MS_CHAR = 60;
+    /* субтитры (Александр 16.12): текст Лолы делим на смысловые куски по паузам (знаки препинания), до 2 строк.
+       Кусок появляется целиком, когда Лола начинает его говорить. Точного времени слов WebRTC не даёт, поэтому
+       «часы» субтитров идут только пока из динамика звучит её голос (getOutputVolume), на паузах стоят. */
+    var pend = [], need = 0, acc = 0, lastT = 0, quietSince = 0, subTimer = null, lastLola = '', MS_CHAR = 60, MAXC = 70, JOIN = 42;
     function clean(t) {
       return String(t).replace(/[\u0300\u0301]/g, '')
         .replace(/\[[^\]]*\]|<[^>]*>/g, ' ')
         .replace(/И-И/g, 'ИИ').replace(/([Мм])одэл/g, '$1одел').replace(/([Кк])онешно/g, '$1онечно')
-        .replace(/ИИ[\s-]+консультант/g, 'ИИ-консультант').replace(/([Бб]изнес)[\s-]+(модел)/g, '$1-$2')
+        .replace(/ИИ[\s-]+консультант/g, 'ИИ-консультант').replace(/Импакт[\s-]+Консалтинг[а-я]*/g, 'Impact Consulting').replace(/([Бб]изнес)[\s-]+(модел)/g, '$1-$2')
         .replace(/[^0-9A-Za-zА-Яа-яЁё\s.,!?%:;()"«»—–…-]/g, ' ')
         .replace(/\s+([.,!?:;…])/g, '$1').replace(/\s+/g, ' ').trim();
     }
-    function newLine(who) {
-      var box = $('.lola-sub'); if (!box) return null;
-      line = document.createElement('p'); line.className = 'lola-line' + (who === 'user' ? ' me' : ''); lineLen = 0;
-      box.textContent = ''; box.appendChild(line);
-      return line;
+    function pieces(t) {
+      var raw = t.match(/[^.!?…,;:—]+[.!?…,;:—]*/g) || [t], out = [];
+      raw.forEach(function (x) {
+        x = x.trim(); if (!x) return;
+        var prev = out[out.length - 1];
+        if (prev && !/[.!?…]$/.test(prev) && (prev + ' ' + x).length <= JOIN) out[out.length - 1] = prev + ' ' + x;
+        else if (prev && prev.length < 16 && (prev + ' ' + x).length <= JOIN) out[out.length - 1] = prev + ' ' + x;
+        else if (x.length > MAXC) {   // очень длинный кусок без пауз — режем по словам
+          var cur = '';
+          x.split(' ').forEach(function (w) { if (cur && (cur + ' ' + w).length > MAXC) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; });
+          if (cur) out.push(cur);
+        } else out.push(x);
+      });
+      return out;
     }
-    function putWord(w) {
-      var endPrev = line && /[.!?…]$/.test(line.lastChild ? line.lastChild.textContent : '');
-      if (!line || line.classList.contains('me') || lineLen + w.length + 1 > MAXC || (endPrev && lineLen > MAXC * 0.5)) newLine('lola');
-      if (!line) return;
-      var sp = document.createElement('span'); sp.className = 'w'; sp.textContent = (lineLen ? ' ' : '') + w;
-      line.appendChild(sp); lineLen += w.length + 1;
+    function showLine(t, who) {
+      var box = $('.lola-sub'); if (!box) return;
+      var el = document.createElement('p'); el.className = 'lola-line' + (who === 'user' ? ' me' : ''); el.textContent = t;
+      box.textContent = ''; box.appendChild(el);
     }
+    function next() { var c = pend.shift(); showLine(c, 'lola'); need = (c.length + 1) * MS_CHAR; }
     function subLoop() {
       var now = performance.now(), dt = lastT ? Math.min(now - lastT, 200) : 0; lastT = now;
-      if (!queue.length) return;
+      if (!pend.length) return;
       var vol = 0; try { vol = conv ? conv.getOutputVolume() : 0; } catch (e) {}
-      if (vol > 0.012) { acc += dt; quietSince = 0; }
+      if (vol > 0.012) { quietSince = 0; if (need < 0) { next(); acc = 0; } else acc += dt; }   // need<0: первый кусок ответа ждёт начала голоса
       else if (!quietSince) quietSince = now;
-      if (state !== 'talking' && quietSince && now - quietSince > 1200) { while (queue.length) putWord(queue.shift()); acc = 0; return; }   // договорила — показать остаток
-      while (queue.length && acc >= (queue[0].length + 1) * MS_CHAR) { acc -= (queue[0].length + 1) * MS_CHAR; putWord(queue.shift()); }
+      if (state !== 'talking' && quietSince && now - quietSince > 1500) { showLine(pend[pend.length - 1], 'lola'); pend = []; return; }   // договорила — последний кусок
+      while (pend.length && need >= 0 && acc >= need) { acc -= need; next(); }
     }
     function say(t, who) {
       t = clean(t); if (!t) return;
-      if (who === 'user') { queue = []; acc = 0; newLine('user'); line.textContent = t; return; }
+      if (who === 'user') { pend = []; showLine(t, 'user'); return; }
       var add = t;
       if (lastLola && t.indexOf(lastLola) === 0) add = t.slice(lastLola.length);   // тот же ответ дописался
-      else { queue = []; acc = 0; }
+      else { pend = []; need = -1; acc = 0; }
       lastLola = t;
-      queue = queue.concat(add.split(' ').filter(Boolean));
-      if (!subTimer) subTimer = setInterval(subLoop, 50);
+      pend = pend.concat(pieces(add));
+      if (!subTimer) { lastT = 0; subTimer = setInterval(subLoop, 50); }
     }
-    function stopWords() { queue = []; if (subTimer) { clearInterval(subTimer); subTimer = null; } }
+    function stopWords() { pend = []; if (subTimer) { clearInterval(subTimer); subTimer = null; } }
     function close() {
       if (closed) return; closed = true;
       clearInterval(timer); stopWords();
