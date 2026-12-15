@@ -114,7 +114,7 @@
      1) адреса ElevenLabs прогреваем заранее (preconnect);
      2) пропуск в разговор (conversation token) берём, пока человек читает итог, и обновляем раз в 4 минуты;
      3) микрофон, клиент и пропуск готовим параллельно, а не по очереди;
-     4) см. start(): сначала WebSocket, запасной путь — WebRTC. ---------- */
+     4) если связь не встала за 12 секунд — сами пробуем ещё раз (WebRTC; WebSocket у Александра не открывался 15.12). ---------- */
   ['https://api.elevenlabs.io', 'https://livekit.rtc.elevenlabs.io'].forEach(function (h) {
     var l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = ''; document.head.appendChild(l);
   });
@@ -222,18 +222,17 @@
       try { if (conv) conv.setMicMuted(muted); } catch (e) {}
     });
     if (opt.onStart) opt.onStart();
-    /* Скорость (Александр 15.12: «максимально быстро»): микрофон спрашивает сам клиент ElevenLabs, без нашей отдельной проверки.
-       1-я попытка — WebSocket (одно соединение, подключается быстрее всего);
-       если не вышло или дольше 8 с — WebRTC с заготовленным пропуском. */
-    var libP2 = loadLib();
+    /* микрофон, клиент и пропуск — параллельно */
+    var micP = navigator.mediaDevices && navigator.mediaDevices.getUserMedia
+      ? navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); }, function () { throw new Error('mic'); })
+      : Promise.reject(new Error('mic'));
+    var libP2 = loadLib(), tokP2 = takeToken() || fetchToken().then(function () { return takeToken(); });
     var tries = 0, cur = null;
-    function isMic(e) { return e && (e.name === 'NotAllowedError' || e.name === 'NotFoundError' || /permission|notallowed|denied|microphone|getusermedia/i.test(String(e.message || e))); }
-    function start(L, ws) {
+    function start(L, token) {
       tries++;
       var tag = {};
       var cfg = {
-        agentId: AGENT,
-        connectionType: ws ? 'websocket' : 'webrtc',
+        connectionType: 'webrtc',
         dynamicVariables: { name: 'гость', diagnostika: String((opt.diag && opt.diag()) || 'нет').slice(0, 7000) },
         onConnect: function (p) { convId = (p && p.conversationId) || ''; },
         onModeChange: function (p) {
@@ -249,21 +248,23 @@
         onDisconnect: function () { if (!closed && cur === tag) { status('Разговор завершён'); state = null; clearInterval(timer); $('.lola-end').textContent = 'Дальше'; var mu = $('.lola-mute'); if (mu) mu.remove(); } },
         onError: function () {}
       };
-      if (!ws) { var t = takeToken(); if (t) { delete cfg.agentId; cfg.conversationToken = t; } }
+      if (token) cfg.conversationToken = token; else cfg.agentId = AGENT;
       var done = false, sess = L.Conversation.startSession(cfg);
-      var guard = new Promise(function (res, rej) { setTimeout(function () { if (!done) rej(new Error('slow')); }, 8000); });
-      sess.then(function (c) { if (done && cur !== tag) { try { c.endSession(); } catch (e) {} } }, function () {});
+      var guard = new Promise(function (res, rej) {
+        setTimeout(function () { if (!done) rej(new Error('slow')); }, 12000);
+      });
+      sess.then(function (c) { if (done) { try { c.endSession(); } catch (e) {} } }, function () {});
       return Promise.race([sess, guard]).then(function (c) { done = true; cur = tag; return c; }, function (e) {
         done = true;
-        if (closed || tries >= 2 || isMic(e)) throw e;
+        if (closed || tries >= 2) throw e;
         status('Ещё секунду…', true);
-        return start(L, false);
+        return start(L, null);   // вторая попытка: без заготовленного пропуска
       });
     }
-    libP2
-      .then(function (L) {
+    Promise.all([micP, libP2, tokP2])
+      .then(function (r) {
         if (closed) return;
-        return start(L, true).then(function (c) {
+        return start(r[1], r[2]).then(function (c) {
           if (closed) { try { c.endSession(); } catch (e) {} return; }
           conv = c;
           ov.querySelector('.lola-head i').classList.add('on');
@@ -271,7 +272,7 @@
           fetchToken();   // на случай повторного разговора
         });
       })
-      .catch(function (e) { if (!closed) fail(isMic(e) ? 'mic' : 'net'); });
+      .catch(function (e) { if (!closed) fail(e && e.message === 'mic' ? 'mic' : 'net'); });
   }
 
   window.FBTLola = { mount: mount, orb: orb };
