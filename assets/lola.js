@@ -7,7 +7,7 @@
   'use strict';
   var AGENT = 'agent_4801m9wxddq6f2dtw8622a8pf6va';
   var LIB = '/assets/vendor/elevenlabs-client-1.42.1.js';
-  var COLORS = ['#5DB98A', '#D6F5A3'];   // мята → лайм, под зелёную карту диагностики
+  var COLORS = ['#6A4BFF', '#9CD4FF'];   // фиолетовый → голубой: контраст к зелёной карте, чтобы блок замечали (Александр 15.12)
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- сфера ---------- */
@@ -79,6 +79,7 @@
     gl.uniform1fv(U.uOffsets, offs); gl.uniform1i(U.uPerlinTexture, 0);
     gl.uniform3fv(U.uColor1, hex(COLORS[0])); gl.uniform3fv(U.uColor2, hex(COLORS[1]));
     var time = 0, anim = .1, speed = .1, ci = 0, co = 0, last = performance.now();
+    var rim = c.closest('.lola-rim'), rot = 0, pulse = 0;   // «живая» сфера: дышит и крутится в такт голосу
     function frame(now) {
       var dt = Math.min(.05, (now - last) / 1000); last = now;
       var r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
@@ -92,6 +93,15 @@
       else if (s.state === 'thinking') { ti = .38 + .07 * Math.sin(t * .7); to = .48 + .12 * Math.sin(t * 1.05 + .6); }
       ci += (ti - ci) * .2; co += (to - co) * .2;
       speed += (.1 + (1 - Math.pow(co - 1, 2)) * .9 - speed) * .12; anim += reduce ? 0 : dt * speed;
+      if (!reduce && rim) {
+        var lv = s.inV != null ? Math.max(ci, co) : (s.state ? co * .5 : 0);
+        pulse += (lv - pulse) * .25;
+        rot += dt * (8 + 70 * co);
+        var br = s.state || s.inV != null ? 0 : Math.sin(now / 900) * .025;   // в покое — лёгкое дыхание
+        rim.style.transform = 'scale(' + (1 + br + pulse * .14).toFixed(3) + ')';
+        rim.style.boxShadow = '0 0 ' + (10 + pulse * 46).toFixed(0) + 'px ' + (pulse * 12).toFixed(0) + 'px rgba(106,75,255,' + (.18 + pulse * .4).toFixed(2) + '), inset 0 2px 8px rgba(0,0,0,.1)';
+        c.style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
+      }
       gl.viewport(0, 0, c.width, c.height);
       gl.uniform1f(U.uTime, time); gl.uniform1f(U.uAnimation, anim); gl.uniform1f(U.uInputVolume, ci); gl.uniform1f(U.uOutputVolume, co);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

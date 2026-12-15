@@ -1,17 +1,17 @@
 /* 15.12 (Александр): голосовой ИИ-консультант Лола после результатов диагностики (/biznes-model).
    Сфера — порт Orb из ElevenLabs UI (MIT). Логика — assets/lola.js */
-.lola{margin:18px 0 0;max-width:460px;border-radius:24px;background:var(--soft,#f4f5f6);padding:18px;display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}
+.lola{margin:18px 0 0;max-width:460px;border-radius:24px;background:linear-gradient(135deg,#efeaff 0%,#e4f1ff 100%);border:1px solid #d9d0ff;box-shadow:0 10px 30px rgba(106,75,255,.14);padding:18px;display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}
 .lola h3{margin:0 0 4px;font-size:19px;line-height:1.2;font-weight:800;color:var(--ink,#1f2a33)}
 .lola p{margin:0;font-size:15px;line-height:1.4;color:var(--muted,#5d646d)}
 .lola-row{grid-column:1/3;display:grid;gap:4px}
-.lola-go{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;background:var(--ink,#1f2a33);color:#fff;font-size:19px;font-weight:700;padding:17px 18px;box-shadow:0 10px 24px rgba(31,42,51,.22)}
+.lola-go{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;background:linear-gradient(90deg,#5b3df5,#4a7bf7);color:#fff;font-size:19px;font-weight:700;padding:17px 18px;box-shadow:0 10px 24px rgba(91,61,245,.32)}
 .lola-go svg{width:22px;height:22px}
 .lola-skip{background:none;border:0;color:var(--muted,#5d646d);font-size:15px;text-decoration:underline;text-underline-offset:3px;padding:10px;min-height:44px}
 .lola-done{grid-column:1/3;font-size:15px;color:#1d7a46;font-weight:600}
-.lola-rim{border-radius:50%;padding:4px;background:#fff;box-shadow:inset 0 2px 8px rgba(0,0,0,.1);aspect-ratio:1}
+.lola-rim{border-radius:50%;padding:4px;background:#fff;box-shadow:inset 0 2px 8px rgba(0,0,0,.1);aspect-ratio:1;will-change:transform}
 .lola-bowl{width:100%;height:100%;border-radius:50%;overflow:hidden;background:#fff;box-shadow:inset 0 0 12px rgba(0,0,0,.05);position:relative}
 .lola-bowl canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.lola-bowl.flat{background:radial-gradient(circle at 40% 35%,#fff,#d6f5a3 45%,#4fa383 100%)}
+.lola-bowl.flat{background:radial-gradient(circle at 40% 35%,#fff,#9cd4ff 45%,#6a4bff 100%)}
 .is-hidden{display:none!important}
 
 /* окно разговора */
@@ -23,8 +23,8 @@
 .lola-head{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--muted,#5d646d)}
 .lola-head b{color:var(--ink,#1f2a33)}
 .lola-head i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b9bec5;margin-right:6px;vertical-align:1px}
-.lola-head i.on{background:#2fb36b}
-.lola-big{width:min(250px,62vw);margin:18px auto 0}
+.lola-head i.on{background:#6a4bff}
+.lola-big{width:min(250px,62vw);margin:26px auto 8px}
 .lola-st{text-align:center;font-weight:600;font-size:17px;margin:16px 0 0;min-height:26px;color:var(--ink,#1f2a33)}
 .lola-st.wait{background:linear-gradient(90deg,#8a9199 0%,#1f2a33 50%,#8a9199 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lolaSh 2s linear infinite}
 @keyframes lolaSh{to{background-position:-200% 0}}
