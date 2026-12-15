@@ -87,6 +87,12 @@ main{flex:1;width:100%;max-width:800px;margin:0 auto;padding:0 18px}
 .card-wrap{border-radius:22px;overflow:hidden;box-shadow:0 14px 40px rgba(6,39,31,.25);max-width:460px}
 .card-wrap svg{display:block;width:100%;height:auto}
 #toCuratorWa{background:#1d9b52;border-color:#1d9b52;color:#fff}
+/* 15.12 (Александр): «Получить разбор» — заголовок и 2 кнопки рядом (Telegram / WhatsApp) */
+.get-title{font-size:20px;font-weight:800;margin:4px 4px 0;color:var(--ink)}
+.get-row{display:flex;gap:10px}
+.get-row .btn{flex:1 1 0;min-width:0;padding:16px 10px;font-size:18px}
+#toCurator.btn--tg{background:#229ed9;border-color:#229ed9}
+#toCurator.btn--tg:hover{background:#1b8cc2}
 .actions{display:flex;flex-direction:column;gap:10px;margin-top:18px;max-width:460px}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;padding:16px 18px;font-size:18px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none}
 .btn svg{width:22px;height:22px;flex:none}
@@ -532,12 +538,15 @@ textarea::placeholder{color:#8a9199}
             (WA && VIA === 'whatsapp' && !TG
               ? '<a class="btn btn--main" id="toBot" href="' + waLink('') + '" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Открыть WhatsApp</a>'
               : '<a class="btn btn--main" id="toBot" href="https://t.me/' + BOT + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>' + (TG ? 'Вернуться в чат' : 'Открыть Telegram') + '</a>')
-          : '<a class="btn btn--main" id="toCurator" href="' + botLink(r) + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>' + (WA && !TG ? 'Отправить куратору в Telegram' : 'Отправить разбор куратору') + '</a>' +
-            (WA && !TG ? '<a class="btn btn--main" id="toCuratorWa" href="' + waLink(waText(r)) + '" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Получить разбор в WhatsApp</a>' : '') +
+          : (WA && !TG
+              ? '<p class="get-title">Получить бесплатный разбор у куратора</p>' +
+                '<div class="get-row">' +
+                  '<a class="btn btn--main btn--tg" id="toCurator" href="' + botLink(r) + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Telegram</a>' +
+                  '<a class="btn btn--main" id="toCuratorWa" href="' + waLink(waText(r)) + '" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>WhatsApp</a>' +
+                '</div>'
+              : '<a class="btn btn--main" id="toCurator" href="' + botLink(r) + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Отправить разбор куратору</a>') +
             '<p class="hint" id="sendHint">Куратор посмотрит ваши ответы и бесплатно подскажет, что делать дальше.</p>') +
-        '<button type="button" class="btn" id="dl"><svg><use href="#i-down"/></svg>Сохранить карту</button>' +
-        '<button type="button" class="btn" id="again">Пройти ещё раз</button>' +
-      '</div>';
+      '</div>';   // 15.12 (Александр): «Сохранить карту» и «Пройти ещё раз» убраны
     chat.appendChild(box);
     if (!auto) {
       var onSend = function (via) { return function () {
@@ -560,9 +569,9 @@ textarea::placeholder{color:#8a9199}
       if (TG) $('toBot').addEventListener('click', function (e) { e.preventDefault(); try { TG.close(); } catch (x) {} }, true);
     }
     tgGuard();
-    $('dl').addEventListener('click', function () { downloadPNG(r); });
+    if ($('dl')) $('dl').addEventListener('click', function () { downloadPNG(r); });
     // 14.12 (Александр): проходить можно сколько угодно раз. Новый проход — без личного кода бота, в конце кнопка в бота.
-    $('again').addEventListener('click', function () { again(); });
+    if ($('again')) $('again').addEventListener('click', function () { again(); });
     if (animate) setTimeout(function () { box.previousSibling.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
   }
 
