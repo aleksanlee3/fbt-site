@@ -88,7 +88,7 @@ main{flex:1;width:100%;max-width:800px;margin:0 auto;padding:0 18px}
 .card-wrap svg{display:block;width:100%;height:auto}
 #toCuratorWa{background:#1d9b52;border-color:#1d9b52;color:#fff}
 /* 15.12 (Александр): «Получить разбор» — заголовок и 2 кнопки рядом (Telegram / WhatsApp) */
-.get-title{font-size:20px;font-weight:800;margin:4px 4px 0;color:var(--ink)}
+.get-title{font-size:19px;font-weight:800;margin:4px 4px 0;color:var(--ink);white-space:nowrap}
 .get-row{display:flex;gap:10px}
 .get-row .btn{flex:1 1 0;min-width:0;padding:16px 10px;font-size:18px}
 #toCurator.btn--tg{background:#229ed9;border-color:#229ed9}
@@ -139,6 +139,30 @@ textarea::placeholder{color:#8a9199}
 .calc{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:400;color:var(--muted);line-height:1.4}
 .calc small{display:block;font-weight:400;color:var(--muted);font-size:15px}
 /* 02.12: итог диагностики — отдельным блоком */
+.rz{display:flex;flex-direction:column;gap:12px;max-width:620px}
+.rz-head{background:radial-gradient(130% 150% at 0% 0%,#17573f 0%,#0b3a2d 55%,#062219 100%);color:#fff;border-radius:22px;padding:18px 20px 20px;box-shadow:0 12px 30px rgba(6,39,31,.22)}
+.rz-kicker{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#c8f26a;margin-bottom:10px}
+.rz-lead{font-size:19px;line-height:1.45;font-weight:600;margin:0}
+.rz-sec{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px 18px 18px;box-shadow:0 4px 16px rgba(16,24,40,.05)}
+.rz-t{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;color:var(--ink)}
+.rz-t i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:900;color:#fff;background:var(--slate);flex:none}
+.rz-sec p{margin:0 0 6px;font-size:17px;line-height:1.5}
+.rz-sec p:last-child{margin-bottom:0}
+.rz-good{border-color:#cdebd8;background:linear-gradient(180deg,#f2fbf5,#fff 70%)}
+.rz-good .rz-t{color:#1d7a46}.rz-good .rz-t i{background:#1d9b52}
+.rz-risk{border-color:#f6d9c6;background:linear-gradient(180deg,#fff6f0,#fff 70%)}
+.rz-risk .rz-t{color:#b4532a}.rz-risk .rz-t i{background:#e8833a}
+.rz-steps{background:#f3f6f9;border-color:#dfe6ee}
+.rz-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rz-list li{display:flex;gap:12px;align-items:flex-start;font-size:16.5px;line-height:1.5;padding:10px 0}
+.rz-list li:first-child{padding-top:0}.rz-list li:last-child{padding-bottom:0}
+.rz-list li + li{border-top:1px dashed var(--line)}
+.rz-list b{color:var(--ink)}
+.rz-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:#eef1f4;color:var(--slate);margin-top:-1px}
+.rz-risk .rz-n{background:#fdebdf;color:#b4532a}
+.rz-steps .rz-n{background:var(--slate);color:#fff}
+.rz-steps .rz-list li + li{border-top-color:#d8e0e8}
+.rz-note{font-size:15px;color:var(--muted);margin:2px 4px 0}
 .res-box{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
 .res-h{font-size:19px;font-weight:800;color:var(--ink);margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .res-box p{margin:0 0 8px}
@@ -346,15 +370,45 @@ textarea::placeholder{color:#8a9199}
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
   var AVA = '<div class="ava"><img src="assets/logo/impact-consulting.png" alt="" width="24" height="24"></div>';
-  // 02.12: итог — блок «Результаты диагностики», каждая мысль отдельной строкой
+  // 15.12 (Александр: «выглядит по-уродски»): итог — тёмная плашка с главным выводом + карточки
+  // «Что уже есть» / «Риски» / «Действия», пункты с номерами, первое предложение пункта жирным.
   function resultHTML(body) {
     var lines = String(body).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
     if (lines.length && /^\*\*(Главное по вашей модели|Результаты диагностики)\*\*:?$/.test(lines[0])) lines.shift();
-    var html = lines.map(function (l) {
-      var cls = /^\*\*.+\*\*:?$/.test(l) ? 'res-sub' : /^Куратор/.test(l) ? 'res-note' : '';
-      return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + md(l) + '</p>';
-    }).join('');
-    return '<div class="res-box"><div class="res-h">📊 Результаты диагностики</div>' + html + '</div>';
+    var lead = [], secs = [], note = [], cur = null;
+    lines.forEach(function (l) {
+      var h = /^([✅⚠️❗🎯📌🔥💡️\s]*)\*\*(.+?)\*\*:?\s*(.*)$/.exec(l);
+      var num = /^\d+[.)]\s+(.*)$/.exec(l);
+      if (/^Куратор/.test(l)) { note.push(l); return; }
+      if (h && h[2].length < 60) {
+        var t = h[2].replace(/:$/, '').trim(), emo = h[1];
+        var kind = /✅/.test(emo) || /есть|сильн|работает|плюс/i.test(t) ? 'good'
+          : /⚠|❗/.test(emo) || /риск|слаб|проблем|узк/i.test(t) ? 'risk'
+          : /действ|шаг|сделать|дн/i.test(t) ? 'steps' : 'info';
+        cur = { kind: kind, title: t, items: [], text: [] };
+        secs.push(cur);
+        if (h[3]) cur.text.push(h[3].charAt(0).toUpperCase() + h[3].slice(1));
+        return;
+      }
+      if (num && cur) { cur.items.push(num[1]); return; }
+      if (cur) cur.text.push(l); else lead.push(l);
+    });
+    function item(t) {   // первое короткое предложение — жирным
+      var m = /^(.{8,90}?[.!?])\s+(.+)$/.exec(t);
+      return m && !/\*\*/.test(m[1]) ? '<b>' + md(m[1]) + '</b> ' + md(m[2]) : md(t);
+    }
+    var ICON = { good: '✓', risk: '!', steps: '→', info: 'i' };
+    var html = '<div class="rz"><div class="rz-head"><div class="rz-kicker">📊 Результаты диагностики</div>' +
+      (lead.length ? '<p class="rz-lead">' + lead.map(md).join('<br>') + '</p>' : '') + '</div>';
+    secs.forEach(function (c) {
+      html += '<section class="rz-sec rz-' + c.kind + '"><div class="rz-t"><i>' + ICON[c.kind] + '</i>' + md(c.title) + '</div>' +
+        c.text.map(function (t) { return '<p>' + md(t) + '</p>'; }).join('') +
+        (c.items.length ? '<ol class="rz-list">' + c.items.map(function (t, i) {
+          return '<li><span class="rz-n">' + (i + 1) + '</span><div>' + item(t) + '</div></li>'; }).join('') + '</ol>' : '') +
+        '</section>';
+    });
+    if (note.length) html += '<p class="rz-note">' + note.map(md).join('<br>') + '</p>';
+    return html + '</div>';
   }
   function scrollDown() { requestAnimationFrame(function () { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }); }
   function stripResult(t) { return String(t).replace(/<<<RESULT[\s\S]*?(RESULT>>>|$)/, '').trim(); }
@@ -539,7 +593,7 @@ textarea::placeholder{color:#8a9199}
               ? '<a class="btn btn--main" id="toBot" href="' + waLink('') + '" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Открыть WhatsApp</a>'
               : '<a class="btn btn--main" id="toBot" href="https://t.me/' + BOT + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>' + (TG ? 'Вернуться в чат' : 'Открыть Telegram') + '</a>')
           : (WA && !TG
-              ? '<p class="get-title">Получить бесплатный разбор у куратора</p>' +
+              ? '<p class="get-title">Получить бесплатный разбор</p>' +
                 '<div class="get-row">' +
                   '<a class="btn btn--main btn--tg" id="toCurator" href="' + botLink(r) + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Telegram</a>' +
                   '<a class="btn btn--main" id="toCuratorWa" href="' + waLink(waText(r)) + '" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>WhatsApp</a>' +
