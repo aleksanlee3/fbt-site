@@ -7,7 +7,7 @@
   'use strict';
   var AGENT = 'agent_4801m9wxddq6f2dtw8622a8pf6va';
   var LIB = '/assets/vendor/elevenlabs-client-1.42.1.min.js';
-  var COLORS = ['#5A6E7A', '#A2C3CD'];   // сланцевый → светло-голубой, палитра FBT как в «Бизнес-архетипе» (Александр 15.12)
+  var COLORS = ['#C60000', '#FF9C9C'];   // красный FBT (Александр 15.12)
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- сфера ---------- */
@@ -99,7 +99,7 @@
         rot += dt * (8 + 70 * co);
         var br = s.state || s.inV != null ? 0 : Math.sin(now / 900) * .025;   // в покое — лёгкое дыхание
         rim.style.transform = 'scale(' + (1 + br + pulse * .14).toFixed(3) + ')';
-        rim.style.boxShadow = '0 0 ' + (10 + pulse * 46).toFixed(0) + 'px ' + (pulse * 12).toFixed(0) + 'px rgba(90,110,122,' + (.18 + pulse * .4).toFixed(2) + '), inset 0 2px 8px rgba(0,0,0,.1)';
+        rim.style.boxShadow = '0 0 ' + (10 + pulse * 46).toFixed(0) + 'px ' + (pulse * 12).toFixed(0) + 'px rgba(198,0,0,' + (.18 + pulse * .4).toFixed(2) + '), inset 0 2px 8px rgba(0,0,0,.1)';
         c.style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
       }
       gl.viewport(0, 0, c.width, c.height);
@@ -194,43 +194,65 @@
       return o;
     });
     function status(t, wait) { var s = $('.lola-st'); s.textContent = t; s.classList.toggle('wait', !!wait); }
-    /* субтитры (Александр 15.12): весь текст Лолы целиком, кусками по 1–2 предложения в темпе речи; без служебных пометок */
-    var chunks = [], wTimer = null, lastLola = '';
+    /* субтитры как караоке (Александр 15.12): кусок до 2 строк, слова подсвечиваются в темпе речи.
+       В промпте у Лолы стоят ударения (U+0301) и подсказки произношения — на экран выводим обычное написание. */
+    var chunks = [], wTimer = null, lastLola = '', curWords = null, wi = 0;
     function clean(t) {
-      return String(t).replace(/\[[^\]]*\]|<[^>]*>/g, ' ').replace(/[^0-9A-Za-zА-Яа-яЁё\u0400-\u04FF\s.,!?%:;()"«»—–…-]/g, ' ')
-        .replace(/\s+([.,!?:;])/g, '$1').replace(/\s+/g, ' ').trim();
+      return String(t).replace(/[\u0300\u0301]/g, '')
+        .replace(/\[[^\]]*\]|<[^>]*>/g, ' ')
+        .replace(/И-И/g, 'ИИ').replace(/([Мм])одэл/g, '$1одел').replace(/([Кк])онешно/g, '$1онечно')
+        .replace(/ИИ[\s-]+консультант/g, 'ИИ-консультант').replace(/([Бб]изнес)[\s-]+(модел)/g, '$1-$2')
+        .replace(/[^0-9A-Za-zА-Яа-яЁё\s.,!?%:;()"«»—–…-]/g, ' ')
+        .replace(/\s+([.,!?:;…])/g, '$1').replace(/\s+/g, ' ').trim();
     }
+    var MAXC = 70;   // примерно 2 строки на телефоне
     function split(t) {
-      var sent = t.match(/[^.!?]+[.!?]*/g) || [t], out = [], cur = '';
-      sent.forEach(function (x) {
-        x = x.trim(); if (!x) return;
-        if (cur && (cur + ' ' + x).length > 110) { out.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x;
+      var out = [], cur = '';
+      (t.match(/[^.!?…]+[.!?…]*/g) || [t]).forEach(function (sn) {
+        sn = sn.trim(); if (!sn) return;
+        if (cur && (cur + ' ' + sn).length <= MAXC) { cur += ' ' + sn; return; }
+        if (cur) out.push(cur);
+        cur = '';
+        if (sn.length <= MAXC) { cur = sn; return; }
+        sn.split(' ').forEach(function (w) {   // длинное предложение — режем по словам, лучше после запятой
+          if (cur && ((cur + ' ' + w).length > MAXC || (/[,;:—]$/.test(cur) && cur.length > MAXC * 0.6))) { out.push(cur); cur = w; }
+          else cur = cur ? cur + ' ' + w : w;
+        });
       });
       if (cur) out.push(cur);
       return out;
     }
-    function showLine(t, who) {
+    function showLine(t, who, lit) {
       var box = $('.lola-sub'); if (!box) return;
-      var el = document.createElement('span'); el.className = 'lola-line' + (who === 'user' ? ' me' : ''); el.textContent = t;
+      var el = document.createElement('p'); el.className = 'lola-line' + (who === 'user' ? ' me' : '');
+      if (who === 'user') el.textContent = t;
+      else t.split(' ').forEach(function (w, k) {
+        var sp = document.createElement('span'); sp.className = 'w' + (lit ? ' on' : ''); sp.textContent = w; el.appendChild(sp);
+        if (k) el.insertBefore(document.createTextNode(' '), sp);
+      });
       box.textContent = ''; box.appendChild(el);
+      curWords = who === 'user' ? null : el.querySelectorAll('.w'); wi = 0;
     }
-    function tick() {
+    function step() {
       wTimer = null;
-      if (!chunks.length) return;
-      var c = chunks.shift(); showLine(c, 'lola');
-      if (chunks.length) wTimer = setTimeout(tick, 400 + c.length * 62);
+      if (curWords && wi < curWords.length) {
+        var w = curWords[wi++]; w.classList.add('on');
+        var t = w.textContent;
+        wTimer = setTimeout(step, 70 + t.length * 60 + (/[,;:—–]$/.test(t) ? 160 : /[.!?…]$/.test(t) ? 330 : 0));
+        return;
+      }
+      if (chunks.length) { showLine(chunks.shift(), 'lola'); step(); }
     }
     function say(t, who) {
       t = clean(t); if (!t) return;
       if (who === 'user') { stopWords(); showLine(t, 'user'); return; }
       if (lastLola && t.indexOf(lastLola) === 0) {   // тот же ответ дописался — добавляем только новое
         var rest = t.slice(lastLola.length).trim(); lastLola = t;
-        if (rest) { chunks = chunks.concat(split(rest)); if (!wTimer) tick(); }
+        if (rest) { chunks = chunks.concat(split(rest)); if (!wTimer) step(); }
         return;
       }
       lastLola = t;
-      if (wTimer) { clearTimeout(wTimer); wTimer = null; }
-      chunks = split(t); tick();
+      stopWords(); chunks = split(t); curWords = null; step();
     }
     function stopWords() { chunks = []; if (wTimer) { clearTimeout(wTimer); wTimer = null; } }
     function close() {
@@ -277,7 +299,7 @@
           if (cur !== tag) return;
           state = p.mode === 'speaking' ? 'talking' : 'listening';
           status(p.mode === 'speaking' ? 'Лола говорит' : 'Слушаю вас');
-          if (state === 'listening' && chunks.length) { var last = chunks[chunks.length - 1]; stopWords(); showLine(last, 'lola'); }   // Лола договорила — сразу её последний кусок (обычно вопрос)
+          if (state === 'listening' && (chunks.length || (curWords && wi < curWords.length))) { var last = chunks.length ? chunks[chunks.length - 1] : null; stopWords(); if (last) showLine(last, 'lola', true); else if (curWords) [].forEach.call(curWords, function (x) { x.classList.add('on'); }); }   // Лола договорила — сразу её последний кусок (обычно вопрос)
         },
         onMessage: function (m) {
           if (cur !== tag) return;
