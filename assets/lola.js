@@ -157,9 +157,10 @@
     var card = document.createElement('div');
     card.className = 'lola';
     card.innerHTML = '<div class="lola-rim"><div class="lola-bowl"><canvas></canvas></div></div>' +
-      '<div><h3>Обсудите результаты с Лолой</h3><p>ИИ-консультант голосом разберёт ваши ответы и поможет подготовить вопрос эксперту. 4 минуты.</p></div>' +
+      '<div><div class="lola-tags"><span class="lola-tag free">🎁 Бесплатно</span><span class="lola-tag">⏱ 4 минуты</span></div>' +
+        '<h3>Обсудите результаты с Лолой</h3><p>ИИ-консультант голосом разберёт ваши ответы и поможет подготовить вопрос эксперту.</p></div>' +
       '<div class="lola-row">' +
-        '<button type="button" class="lola-go">' + MIC + 'Поговорить с Лолой</button>' +
+        '<button type="button" class="lola-go">' + MIC + '<span>Поговорить с Лолой</span></button>' +
         (opt.done ? '' : '<button type="button" class="lola-skip">Пропустить</button>') +
       '</div>';
     after.parentNode.insertBefore(card, after.nextSibling);
