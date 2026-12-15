@@ -197,7 +197,7 @@
     /* субтитры (Александр 16.12): текст Лолы делим на смысловые куски по паузам (знаки препинания), до 2 строк.
        Кусок появляется целиком, когда Лола начинает его говорить. Точного времени слов WebRTC не даёт, поэтому
        «часы» субтитров идут только пока из динамика звучит её голос (getOutputVolume), на паузах стоят. */
-    var pend = [], need = 0, acc = 0, lastT = 0, quietSince = 0, subTimer = null, lastLola = '', MS_CHAR = 60, MAXC = 70, JOIN = 42;
+    var pend = [], need = 0, acc = 0, lastT = 0, quietSince = 0, subTimer = null, lastLola = '', MS_CHAR = 60, MAXC = 58, JOIN = 40;
     function clean(t) {
       return String(t).replace(/[\u0300\u0301]/g, '')
         .replace(/\[[^\]]*\]|<[^>]*>/g, ' ')
