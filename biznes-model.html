@@ -533,7 +533,7 @@ textarea::placeholder{color:#8a9199}
               ? '<a class="btn btn--main" id="toBot" href="' + waLink('') + '" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Открыть WhatsApp</a>'
               : '<a class="btn btn--main" id="toBot" href="https://t.me/' + BOT + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>' + (TG ? 'Вернуться в чат' : 'Открыть Telegram') + '</a>')
           : '<a class="btn btn--main" id="toCurator" href="' + botLink(r) + '" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>' + (WA && !TG ? 'Отправить куратору в Telegram' : 'Отправить разбор куратору') + '</a>' +
-            (WA && !TG ? '<a class="btn btn--main" id="toCuratorWa" href="' + waLink('Хочу бесплатную обратную связь по карте бизнес-модели (код ' + botLink(r).split('start=')[1] + ')') + '" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Отправить куратору в WhatsApp</a>' : '') +
+            (WA && !TG ? '<a class="btn btn--main" id="toCuratorWa" href="' + waLink(waText(r)) + '" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Получить разбор в WhatsApp</a>' : '') +
             '<p class="hint" id="sendHint">Куратор посмотрит ваши ответы и бесплатно подскажет, что делать дальше.</p>') +
         '<button type="button" class="btn" id="dl"><svg><use href="#i-down"/></svg>Сохранить карту</button>' +
         '<button type="button" class="btn" id="again">Пройти ещё раз</button>' +
@@ -549,7 +549,10 @@ textarea::placeholder{color:#8a9199}
         S.sent = true; save(); markSent(via);
       }; };
       $('toCurator').addEventListener('click', onSend('telegram'));
-      if ($('toCuratorWa')) $('toCuratorWa').addEventListener('click', onSend('whatsapp'));
+      if ($('toCuratorWa')) {
+        $('toCuratorWa').addEventListener('click', onSend('whatsapp'));
+        $('toCuratorWa').addEventListener('click', function () { waNotify(r); });
+      }
       if (!S.demo) uploadCard(r);   // заранее кладём карту на сервер бота — к нажатию «Старт» в боте она уже там
       if (S.sent) markSent();
     } else {
@@ -614,11 +617,22 @@ textarea::placeholder{color:#8a9199}
     S = fresh(); save(); track('bm_again');
     location.reload();
   }
+  /* 15.12 (Александр): кнопка WhatsApp ведёт в обычный WhatsApp куратора (номер в config.js → whatsapp).
+     Человек пишет первым — готовый текст с кратким итогом, чтобы куратор сразу понял, о чём речь. */
+  function waText(r) {
+    var low = r.scores.map(function (x, i) { return { x: x, i: i }; })
+      .sort(function (a, b) { return a.x - b.x; }).slice(0, 2)
+      .map(function (o) { return LABELS[o.i] + ' (' + o.x + '/100)'; });
+    return 'Здравствуйте! Я прошёл(ла) диагностику бизнес-модели на сайте FBT Online. Хочу бесплатный разбор у куратора.\n\n' +
+      (r.business ? 'Мой бизнес: ' + r.business + '\n' : '') +
+      'Общий индекс: ' + r.index + '/100\n' +
+      'Слабее всего: ' + low.join(', ');
+  }
   function markSent(via) {
     var h = $('sendHint'); if (!h) return;
     h.className = 'hint ok';
     h.textContent = via === 'whatsapp'
-      ? '✓ В WhatsApp нажмите «Отправить» — карта уйдёт куратору, и он напишет вам там же.'
+      ? '✓ В WhatsApp нажмите «Отправить» — куратор получит ваш итог и ответит вам там же.'
       : C.botApi
       ? '✓ Откройте бота и нажмите «Старт» — ваша карта придёт туда. Под ней кнопка «Отправить результат куратору».'
       : '✓ Ваш разбор скопирован. В боте нажмите «Старт» и вставьте текст — куратор ответит бесплатно.';
@@ -658,6 +672,20 @@ textarea::placeholder{color:#8a9199}
     };
     img.onerror = function () { uploading = false; };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cardSVG(r));
+  }
+  /* 15.12: нажал «Получить разбор в WhatsApp» — куратору и Александру в Telegram приходит итог, карта и отчёт */
+  var waNotified = '';
+  function waNotify(r) {
+    if (!C.botApi || S.demo) return;
+    var bid = bidFor();
+    if (waNotified === bid) return;
+    waNotified = bid;
+    // картинку карты сайт уже отправил раньше (uploadCard) — здесь только текст, чтобы запрос был лёгким (keepalive)
+    var body = JSON.stringify({ id: bid, anon: anon, index: r.index, scores: r.scores, business: r.business, text: r.text,
+      caption: captionText(r).slice(0, 3000), test: TEST ? 1 : 0, wa: WA,
+      source: [q.get('utm_source'), q.get('utm_medium'), q.get('utm_campaign')].filter(Boolean).join('/'),
+      report: String(r.report || '').slice(0, 8000), chat: transcript().slice(0, 12000) });
+    try { fetch(C.botApi.replace(/\/$/, '') + '/api/bm-wa-click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: new Blob([body]).size < 60000 }).catch(function () {}); } catch (e) {}
   }
   function downloadPNG(r) {
     var img = new Image();
