@@ -9,6 +9,7 @@
 <meta property="og:description" content="ИИ-консультант · 12 вопросов · карта из 6 показателей · бесплатный разбор от куратора">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="assets/logo/favicon-64.png" type="image/png">
+<link rel="stylesheet" href="assets/lola.css?v=1"><!-- 15.12: голосовой ИИ-консультант Лола после результатов -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="assets/tg-app.js?v=5.83"></script><!-- 04.12: кнопка бота открывает страницу окном внутри Telegram (Mini App) -->
 <!-- 20.11.2026 · отдельный лендинг для Reels «МОДЕЛЬ». Ни с какими страницами сайта не связан (нет меню и ссылок на сайт).
@@ -276,6 +277,7 @@ textarea::placeholder{color:#8a9199}
 </div>
 
 <script src="config.js"></script>
+<script src="assets/lola.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -283,11 +285,14 @@ textarea::placeholder{color:#8a9199}
   var BOT = C.bot || 'fbt_online_bot';
   var KEY = 'bm_chat_v3';   // 02.12: + код человека — чтобы на одном устройстве не смешивались разные люди
   var q = new URLSearchParams(location.search);
-  var TEST = q.has('test') || q.has('demo');
+  /* 15.12: ?lola — тестовый показ финала (пример «Дильноза, торты»): результаты уже готовы, осталось поговорить с Лолой.
+     Ничего не уходит куратору и в учёт. */
+  var LOLATEST = q.has('lola');
+  var TEST = q.has('test') || q.has('demo') || LOLATEST;
 
 
   var API = '/api/bm-chat';
-  var DEMO = q.has('demo');
+  var DEMO = q.has('demo') || LOLATEST;
 
   /* 02.12: вход через Telegram. Личный код (?t=) приходит в ссылке из бота; без него — кнопка «Войти через Telegram»,
      бот присылает ссылку с кодом. Код — в localStorage, из адресной строки убираем (UTM-метки остаются). */
@@ -358,6 +363,7 @@ textarea::placeholder{color:#8a9199}
   function fresh() { return { messages: [], result: null, sent: false, demo: DEMO }; }
   var S = load() || fresh();
   if (S.demo !== DEMO) S = fresh();   // демо и настоящий чат не смешиваем
+  if (LOLATEST) S = lolaSample();
   var busy = false;
 
   /* ---------- события в журнал бота (как на остальном сайте) ---------- */
@@ -460,7 +466,8 @@ textarea::placeholder{color:#8a9199}
     $('top').classList.add('is-on'); $('foot').classList.add('is-off');
     if (S.demo && !chat.querySelector('.demo-bar')) {
       var d = document.createElement('div'); d.className = 'demo-bar';
-      d.textContent = 'Показ без ИИ: вопросы идут по списку, ответы не разбираются, карта — пример. С ключом здесь будет живой ИИ-консультант.';
+      d.textContent = LOLATEST ? 'Тестовый показ: пример ответов (Дильноза, торты). Разговор с Лолой настоящий, куратору ничего не уходит.'
+        : 'Показ без ИИ: вопросы идут по списку, ответы не разбираются, карта — пример. С ключом здесь будет живой ИИ-консультант.';
       chat.insertBefore(d, chat.firstChild);
     }
   }
@@ -613,8 +620,10 @@ textarea::placeholder{color:#8a9199}
                 '<p class="hint" id="sendHint">Куратор посмотрит ваши ответы и бесплатно подскажет, что делать дальше.</p>')) +
       '</div>';   // 15.12 (Александр): «Сохранить карту» и «Пройти ещё раз» убраны
     chat.appendChild(box);
+    lolaMount(box, r);
     if (!auto) {
       var onSend = function (via) { return function () {
+        if (LOLATEST) { markSent(via); return; }
         var cap = captionText(r);
         if (!C.botApi) { try { if (navigator.clipboard) navigator.clipboard.writeText(cap); } catch (e) {} }
         else uploadCard(r);
@@ -625,7 +634,7 @@ textarea::placeholder{color:#8a9199}
       $('toCurator').addEventListener('click', onSend('telegram'));
       if ($('toCuratorWa')) {
         $('toCuratorWa').addEventListener('click', onSend('whatsapp'));
-        $('toCuratorWa').addEventListener('click', function () { waNotify(r); });
+        $('toCuratorWa').addEventListener('click', function () { if (!LOLATEST) waNotify(r); });
       }
       if (!S.demo) uploadCard(r);   // заранее кладём карту на сервер бота — к нажатию «Старт» в боте она уже там
       if (S.sent) markSent();
@@ -638,6 +647,51 @@ textarea::placeholder{color:#8a9199}
     // 14.12 (Александр): проходить можно сколько угодно раз. Новый проход — без личного кода бота, в конце кнопка в бота.
     if ($('again')) $('again').addEventListener('click', function () { again(); });
     if (animate) setTimeout(function () { box.previousSibling.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+  }
+
+  /* ---------- 15.12 (Александр): Лола — голосовой разбор сразу после результатов ----------
+     Приглашение стоит ДО кнопок «Получить разбор»: кнопки появляются после разговора или «Пропустить».
+     Лоле уходит итог диагностики и ответы человека (переменная diagnostika агента). */
+  function lolaDiag(r) {
+    var ans = S.messages.filter(function (m) { return m.role === 'user'; }).map(function (m, i) {
+      return (QUESTIONS[i] ? QUESTIONS[i] + ' — ' : '') + String(m.content).trim();
+    }).join('\n');
+    return 'Бизнес: ' + (r.business || '—') + '\n' +
+      'Оценки (0–100): ' + r.scores.map(function (x, i) { return LABELS[i] + ' ' + x; }).join('; ') + '\n' +
+      (r.strong ? 'Сильная сторона: ' + r.strong + '\n' : '') + (r.risk ? 'Главный риск: ' + r.risk + '\n' : '') +
+      (r.step ? 'Первый шаг: ' + r.step + '\n' : '') + 'Итог: ' + captionText(r) + '\n\nОТВЕТЫ ЧЕЛОВЕКА:\n' + ans.slice(0, 4500);
+  }
+  function lolaMount(box, r) {
+    var acts = box.querySelector('.actions');
+    if (!window.FBTLola || S.demo && !LOLATEST) return;
+    if (!S.lola) acts.classList.add('is-hidden');
+    var open = function () { acts.classList.remove('is-hidden'); };
+    window.FBTLola.mount(box.querySelector('.card-wrap'), {
+      done: !!S.lola,
+      diag: function () { return lolaDiag(r); },
+      onStart: function () { track('bm_lola_start', { index: r.index }); },
+      onSkip: function () { S.lola = 'skip'; save(); track('bm_lola_skip', {}); open(); acts.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+      onEnd: function (x) {
+        S.lola = 'talk'; save(); track('bm_lola_end', { sec: x.sec, conv: x.id }); open();
+        var sk = box.querySelector('.lola-skip'); if (sk) sk.remove();
+        setTimeout(function () { acts.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+      }
+    });
+  }
+  function lolaSample() {
+    var A = ['Торты на заказ, сама пеку дома', 'Женщины 25–45 лет, заказывают на дни рождения детей и праздники', 'Нужен красивый вкусный торт к празднику без хлопот',
+      'Хвалят вкус и декор, делаю по фото, натуральные продукты', 'Возвращаются, советуют подругам, пишут сами в Инстаграм', 'Примерно 25 заказов',
+      'Инстаграм и сарафан', 'Пишут в Ватсап, обсуждаем дизайн, беру предоплату 50%', '25 000 тенге в среднем', 'Около 10 000 тенге продукты и коробка',
+      'Аренды нет, около 150 000 тенге в месяц на всё', 'В пиковые дни не успеваю, отказываю людям, перед праздниками почти половине'];
+    var r = { scores: [75, 75, 75, 50, 50, 25], business: 'Торты на заказ',
+      strong: 'Торты покупают за вкус и декор, клиенты возвращаются и советуют', risk: 'В пиковые дни не успевает одна и отказывает клиентам',
+      step: 'Посчитать, сколько заказов теряется в пик, и что можно отдать помощнику',
+      caption: 'ТЕСТ. Дильноза, торты на заказ, Алматы. Главный вопрос для бесплатного разбора: как взять помощника и не потерять качество.', report: 'ТЕСТ' };
+    var m = [{ role: 'assistant', content: FIRST }];
+    A.forEach(function (a, i) { m.push({ role: 'user', content: a }); if (i < 11) m.push({ role: 'assistant', content: '📊 Прогресс: ' + (i + 1) + '/12\n**' + QUESTIONS[i + 1] + '**' }); });
+    m.push({ role: 'assistant', content: '**Результаты диагностики**\nПродукт сильный, спрос есть. Слабое место — всё держится на вас одной.\n✅ Сильная сторона: торты хвалят и заказывают повторно.\n⚠️ Риск: в пиковые дни вы отказываете клиентам.\n<<<RESULT\n' + JSON.stringify(r) + '\nRESULT>>>' });
+    var res = parseResult(m[m.length - 1].content);
+    return { messages: m, result: res, sent: false, demo: true };
   }
 
   /* ---------- 02.12: связь с ботом ---------- */

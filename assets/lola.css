@@ -1,0 +1,41 @@
+/* 15.12 (Александр): голосовой ИИ-консультант Лола после результатов диагностики (/biznes-model).
+   Сфера — порт Orb из ElevenLabs UI (MIT). Логика — assets/lola.js */
+.lola{margin:18px 0 0;max-width:460px;border-radius:24px;background:var(--soft,#f4f5f6);padding:18px;display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}
+.lola h3{margin:0 0 4px;font-size:19px;line-height:1.2;font-weight:800;color:var(--ink,#1f2a33)}
+.lola p{margin:0;font-size:15px;line-height:1.4;color:var(--muted,#5d646d)}
+.lola-row{grid-column:1/3;display:grid;gap:4px}
+.lola-go{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;background:var(--ink,#1f2a33);color:#fff;font-size:19px;font-weight:700;padding:17px 18px;box-shadow:0 10px 24px rgba(31,42,51,.22)}
+.lola-go svg{width:22px;height:22px}
+.lola-skip{background:none;border:0;color:var(--muted,#5d646d);font-size:15px;text-decoration:underline;text-underline-offset:3px;padding:10px;min-height:44px}
+.lola-done{grid-column:1/3;font-size:15px;color:#1d7a46;font-weight:600}
+.lola-rim{border-radius:50%;padding:4px;background:#fff;box-shadow:inset 0 2px 8px rgba(0,0,0,.1);aspect-ratio:1}
+.lola-bowl{width:100%;height:100%;border-radius:50%;overflow:hidden;background:#fff;box-shadow:inset 0 0 12px rgba(0,0,0,.05);position:relative}
+.lola-bowl canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lola-bowl.flat{background:radial-gradient(circle at 40% 35%,#fff,#d6f5a3 45%,#4fa383 100%)}
+.is-hidden{display:none!important}
+
+/* окно разговора */
+.lola-ov{position:fixed;inset:0;z-index:50;background:rgba(10,20,16,.45);display:flex;align-items:flex-end;justify-content:center}
+.lola-ov[hidden]{display:none}
+.lola-sheet{width:100%;max-width:480px;background:#fff;border-radius:26px 26px 0 0;padding:18px 20px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:min(640px,92dvh);max-height:100dvh;animation:lolaUp .25s ease}
+@keyframes lolaUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:560px){.lola-ov{align-items:center}.lola-sheet{border-radius:26px}}
+.lola-head{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--muted,#5d646d)}
+.lola-head b{color:var(--ink,#1f2a33)}
+.lola-head i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b9bec5;margin-right:6px;vertical-align:1px}
+.lola-head i.on{background:#2fb36b}
+.lola-big{width:min(250px,62vw);margin:18px auto 0}
+.lola-st{text-align:center;font-weight:600;font-size:17px;margin:16px 0 0;min-height:26px;color:var(--ink,#1f2a33)}
+.lola-st.wait{background:linear-gradient(90deg,#8a9199 0%,#1f2a33 50%,#8a9199 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lolaSh 2s linear infinite}
+@keyframes lolaSh{to{background-position:-200% 0}}
+.lola-sub{border:1px solid var(--line,#e3e5e8);border-radius:16px;padding:12px 14px;margin:14px 0 0;min-height:76px;font-size:16px;line-height:1.45;overflow:auto;max-height:28dvh}
+.lola-sub em{font-style:normal;color:var(--muted,#5d646d);font-size:12px;display:block;margin-bottom:2px}
+.lola-err{background:#fff3f2;border:1px solid #f5c8c5;color:#8a1f1a;border-radius:16px;padding:12px 14px;margin:14px 0 0;font-size:15px}
+.lola-err ol{margin:6px 0 0;padding-left:20px}
+.lola-ctrl{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:auto;padding-top:18px}
+.lola-mute{width:56px;height:56px;border-radius:50%;border:1px solid var(--line,#e3e5e8);background:#fff;display:grid;place-items:center}
+.lola-mute svg{width:22px;height:22px;color:var(--ink,#1f2a33)}
+.lola-mute.on{background:var(--ink,#1f2a33);border-color:var(--ink,#1f2a33)}.lola-mute.on svg{color:#fff}
+.lola-end{min-height:56px;padding:0 26px;border-radius:999px;border:0;background:var(--accent,#d83a34);color:#fff;font-size:17px;font-weight:700}
+.lola-go:focus-visible,.lola-skip:focus-visible,.lola-mute:focus-visible,.lola-end:focus-visible{outline:3px solid #2e6f8e;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.lola-sheet,.lola-st.wait{animation:none}}
