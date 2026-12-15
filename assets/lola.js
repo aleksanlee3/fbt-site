@@ -180,7 +180,7 @@
       '<div class="lola-head"><span><i></i><b>Лола</b> · ИИ-консультант</span><span class="lola-t">00:00</span></div>' +
       '<div class="lola-rim lola-big"><div class="lola-bowl"><canvas></canvas></div></div>' +
       '<p class="lola-st wait" aria-live="polite">Подключаемся…</p>' +
-      '<div class="lola-sub" data-clarity-mask="true"><em>Лола</em><span>Разрешите доступ к микрофону, если браузер спросит.</span></div>' +
+      '<div class="lola-sub" data-clarity-mask="true"><span class="lola-hint">Разрешите доступ к микрофону, если браузер спросит.</span></div>' +
       '<div class="lola-ctrl"><button type="button" class="lola-mute" aria-label="Выключить микрофон">' + MIC + '</button>' +
       '<button type="button" class="lola-end">Завершить</button></div></div>';
     document.body.appendChild(ov);
@@ -194,17 +194,35 @@
       return o;
     });
     function status(t, wait) { var s = $('.lola-st'); s.textContent = t; s.classList.toggle('wait', !!wait); }
-    function sub(who, t) { $('.lola-sub em').textContent = who; $('.lola-sub span').textContent = t; }
+    /* субтитры по одному слову (Александр 15.12): слово сменяется в темпе речи Лолы, так держится внимание */
+    var words = [], wTimer = null;
+    function showWord(w) {
+      var box = $('.lola-sub'); if (!box) return;
+      var el = document.createElement('span'); el.className = 'lola-word'; el.textContent = w;
+      box.textContent = ''; box.appendChild(el);
+    }
+    function tick() {
+      wTimer = null;
+      if (!words.length) return;
+      var w = words.shift(); showWord(w);
+      var ms = 90 + w.length * 58 + (/[.,!?:;…—]$/.test(w) ? 260 : 0);
+      wTimer = setTimeout(tick, ms);
+    }
+    function say(t) {
+      words = words.concat(String(t).replace(/\[[^\]]*\]/g, ' ').split(/\s+/).filter(Boolean));
+      if (!wTimer && state === 'talking') tick();
+    }
+    function stopWords() { words = []; if (wTimer) { clearTimeout(wTimer); wTimer = null; } }
     function close() {
       if (closed) return; closed = true;
-      clearInterval(timer);
+      clearInterval(timer); stopWords();
       var c = conv; conv = null;
       if (c) { try { c.endSession(); } catch (e) {} }
       ov.remove(); document.documentElement.style.overflow = '';
       if (opt.onEnd) opt.onEnd({ sec: sec, id: convId });
     }
     function fail(kind) {
-      clearInterval(timer); state = null;
+      clearInterval(timer); state = null; stopWords();
       var c = conv; conv = null; if (c) { try { c.endSession(); } catch (e) {} }
       status('Лола вас не слышит');
       var box = document.createElement('div'); box.className = 'lola-err';
@@ -238,12 +256,13 @@
         onModeChange: function (p) {
           if (cur !== tag) return;
           state = p.mode === 'speaking' ? 'talking' : 'listening';
+          if (state === 'talking') { if (!wTimer) tick(); } else { stopWords(); var sb = $('.lola-sub'); if (sb) sb.textContent = ''; }
           status(p.mode === 'speaking' ? 'Лола говорит' : 'Слушаю вас');
         },
         onMessage: function (m) {
           if (cur !== tag) return;
           var me = (m.role || m.source) === 'user';
-          if (m.message) sub(me ? 'Вы' : 'Лола', m.message);
+          if (m.message && !me) say(m.message);
         },
         onDisconnect: function () { if (!closed && cur === tag) { status('Разговор завершён'); state = null; clearInterval(timer); $('.lola-end').textContent = 'Дальше'; var mu = $('.lola-mute'); if (mu) mu.remove(); } },
         onError: function () {}
