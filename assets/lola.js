@@ -7,7 +7,7 @@
   'use strict';
   var AGENT = 'agent_4801m9wxddq6f2dtw8622a8pf6va';
   var LIB = '/assets/vendor/elevenlabs-client-1.42.1.min.js';
-  var COLORS = ['#5B7CA6', '#B8D4EE'];   // фиолетовый → голубой: контраст к зелёной карте, чтобы блок замечали (Александр 15.12)
+  var COLORS = ['#5A6E7A', '#A2C3CD'];   // сланцевый → светло-голубой, палитра FBT как в «Бизнес-архетипе» (Александр 15.12)
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- сфера ---------- */
@@ -99,7 +99,7 @@
         rot += dt * (8 + 70 * co);
         var br = s.state || s.inV != null ? 0 : Math.sin(now / 900) * .025;   // в покое — лёгкое дыхание
         rim.style.transform = 'scale(' + (1 + br + pulse * .14).toFixed(3) + ')';
-        rim.style.boxShadow = '0 0 ' + (10 + pulse * 46).toFixed(0) + 'px ' + (pulse * 12).toFixed(0) + 'px rgba(75,111,148,' + (.18 + pulse * .4).toFixed(2) + '), inset 0 2px 8px rgba(0,0,0,.1)';
+        rim.style.boxShadow = '0 0 ' + (10 + pulse * 46).toFixed(0) + 'px ' + (pulse * 12).toFixed(0) + 'px rgba(90,110,122,' + (.18 + pulse * .4).toFixed(2) + '), inset 0 2px 8px rgba(0,0,0,.1)';
         c.style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
       }
       gl.viewport(0, 0, c.width, c.height);
@@ -158,7 +158,7 @@
     card.className = 'lola';
     card.innerHTML = '<div class="lola-rim"><div class="lola-bowl"><canvas></canvas></div></div>' +
       '<div><div class="lola-tags"><span class="lola-tag free">🎁 Бесплатно</span><span class="lola-tag">⏱ 4 минуты</span></div>' +
-        '<h3>Обсудите результаты с Лолой</h3><p>ИИ-консультант голосом разберёт ваши ответы и поможет подготовить вопрос эксперту.</p></div>' +
+        '<h3>Обсудите результаты с Лолой</h3><p>Разберёт ответы и поможет<br>подготовить вопрос эксперту.</p></div>' +
       '<div class="lola-row">' +
         '<button type="button" class="lola-go">' + MIC + '<span>Поговорить с Лолой</span></button>' +
         (opt.done ? '' : '<button type="button" class="lola-skip">Пропустить</button>') +
