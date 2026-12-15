@@ -177,7 +177,7 @@
     var ov = document.createElement('div');
     ov.className = 'lola-ov';
     ov.innerHTML = '<div class="lola-sheet" role="dialog" aria-modal="true" aria-label="Разговор с Лолой">' +
-      '<div class="lola-head"><span class="lola-who"><span class="lola-ava"><img src="assets/lola-avatar.jpg" alt="" width="40" height="40"><i></i></span><span><b>Лола</b> · ИИ-консультант</span></span><span class="lola-t">00:00</span></div>' +
+      '<div class="lola-head"><span class="lola-who"><span class="lola-ava"><img src="assets/lola-avatar.jpg" alt="" width="40" height="40" onerror="this.style.visibility=\'hidden\'"><i></i></span><span><b>Лола</b> · ИИ-консультант</span></span><span class="lola-t">00:00</span></div>' +
       '<div class="lola-rim lola-big"><div class="lola-bowl"><canvas></canvas></div></div>' +
       '<p class="lola-st wait" aria-live="polite">Подключаемся…</p>' +
       '<div class="lola-sub" data-clarity-mask="true"><span class="lola-hint">Разрешите доступ к микрофону, если браузер спросит.</span></div>' +
