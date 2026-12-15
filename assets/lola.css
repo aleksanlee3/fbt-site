@@ -1,17 +1,17 @@
 /* 15.12 (Александр): голосовой ИИ-консультант Лола после результатов диагностики (/biznes-model).
    Сфера — порт Orb из ElevenLabs UI (MIT). Логика — assets/lola.js */
-.lola{margin:18px 0 0;max-width:460px;border-radius:24px;background:linear-gradient(135deg,#efeaff 0%,#e4f1ff 100%);border:1px solid #d9d0ff;box-shadow:0 10px 30px rgba(106,75,255,.14);padding:18px;display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}
+.lola{margin:18px 0 0;max-width:460px;border-radius:24px;background:linear-gradient(135deg,#f3f6fa 0%,#e9f0f7 100%);border:1px solid #dbe4ee;box-shadow:0 10px 30px rgba(31,42,51,.08);padding:18px;display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}
 .lola h3{margin:0 0 4px;font-size:19px;line-height:1.2;font-weight:800;color:var(--ink,#1f2a33)}
 .lola p{margin:0;font-size:15px;line-height:1.4;color:var(--muted,#5d646d)}
 .lola-row{grid-column:1/3;display:grid;gap:4px}
-.lola-go{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;background:linear-gradient(90deg,#5b3df5,#4a7bf7);color:#fff;font-size:19px;font-weight:700;padding:17px 18px;box-shadow:0 10px 24px rgba(91,61,245,.32)}
+.lola-go{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;background:linear-gradient(90deg,#2f4a66,#4b6f94);color:#fff;font-size:19px;font-weight:700;padding:17px 18px;box-shadow:0 10px 24px rgba(47,74,102,.28)}
 .lola-go svg{width:22px;height:22px}
 .lola-skip{background:none;border:0;color:var(--muted,#5d646d);font-size:15px;text-decoration:underline;text-underline-offset:3px;padding:10px;min-height:44px}
 .lola-done{grid-column:1/3;font-size:15px;color:#1d7a46;font-weight:600}
 .lola-rim{border-radius:50%;padding:4px;background:#fff;box-shadow:inset 0 2px 8px rgba(0,0,0,.1);aspect-ratio:1;will-change:transform}
 .lola-bowl{width:100%;height:100%;border-radius:50%;overflow:hidden;background:#fff;box-shadow:inset 0 0 12px rgba(0,0,0,.05);position:relative}
 .lola-bowl canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.lola-bowl.flat{background:radial-gradient(circle at 40% 35%,#fff,#9cd4ff 45%,#6a4bff 100%)}
+.lola-bowl.flat{background:radial-gradient(circle at 40% 35%,#fff,#a8c6e6 45%,#5b7ca6 100%)}
 .is-hidden{display:none!important}
 
 /* окно разговора */
@@ -23,7 +23,7 @@
 .lola-head{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--muted,#5d646d)}
 .lola-head b{color:var(--ink,#1f2a33)}
 .lola-head i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b9bec5;margin-right:6px;vertical-align:1px}
-.lola-head i.on{background:#6a4bff}
+.lola-head i.on{background:#4b6f94}
 .lola-big{width:min(250px,62vw);margin:26px auto 8px}
 .lola-st{text-align:center;font-weight:600;font-size:17px;margin:16px 0 0;min-height:26px;color:var(--ink,#1f2a33)}
 .lola-st.wait{background:linear-gradient(90deg,#8a9199 0%,#1f2a33 50%,#8a9199 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lolaSh 2s linear infinite}
@@ -43,17 +43,17 @@
 /* 15.12 (Александр): «оживить» приглашение — метки «Бесплатно» и «4 минуты», блеск и пульс на кнопке */
 .lola{position:relative;overflow:hidden}
 .lola::before{content:"";position:absolute;inset:-40% -20% auto auto;width:220px;height:220px;border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle,rgba(156,212,255,.45),transparent 65%);animation:lolaGlow 5s ease-in-out infinite}
+  background:radial-gradient(circle,rgba(168,198,230,.4),transparent 65%);animation:lolaGlow 5s ease-in-out infinite}
 .lola > *{position:relative}
 @keyframes lolaGlow{0%,100%{transform:translate(0,0);opacity:.8}50%{transform:translate(-30px,20px);opacity:1}}
 .lola-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
-.lola-tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:800;letter-spacing:.02em;border-radius:999px;padding:4px 10px;background:#fff;color:#4a3cc9;border:1px solid #d9d0ff}
-.lola-tag.free{background:linear-gradient(90deg,#6a4bff,#4a7bf7);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(106,75,255,.3)}
+.lola-tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:800;letter-spacing:.02em;border-radius:999px;padding:4px 10px;background:#fff;color:#34506b;border:1px solid #d6e0ea}
+.lola-tag.free{background:linear-gradient(90deg,#2f4a66,#4b6f94);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(47,74,102,.25)}
 .lola-go{position:relative;overflow:hidden;isolation:isolate;animation:lolaPulse 2.8s ease-in-out infinite}
 .lola-go > *{position:relative;z-index:2}
 .lola-go::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:45%;z-index:1;pointer-events:none;
   background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.1) 30%,rgba(255,255,255,.6) 50%,rgba(255,255,255,.1) 70%,transparent 100%);
   transform:skewX(-18deg);animation:lolaShine 2.8s ease-in-out infinite}
 @keyframes lolaShine{0%{left:-60%}55%,100%{left:130%}}
-@keyframes lolaPulse{0%,100%{box-shadow:0 8px 22px rgba(91,61,245,.30)}50%{box-shadow:0 10px 32px rgba(91,61,245,.6)}}
+@keyframes lolaPulse{0%,100%{box-shadow:0 8px 22px rgba(47,74,102,.25)}50%{box-shadow:0 10px 32px rgba(47,74,102,.45)}}
 @media (prefers-reduced-motion:reduce){.lola::before,.lola-go,.lola-go::after{animation:none}}
