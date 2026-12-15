@@ -22,7 +22,10 @@
 @media(min-width:560px){.lola-ov{align-items:center}.lola-sheet{border-radius:26px}}
 .lola-head{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--muted,#5d646d)}
 .lola-head b{color:var(--ink,#1f2a33)}
-.lola-head i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b9bec5;margin-right:6px;vertical-align:1px}
+.lola-who{display:flex;align-items:center;gap:10px}
+.lola-ava{position:relative;width:40px;height:40px;flex:none}
+.lola-ava img{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;background:#E6E6EA}
+.lola-head i{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#b9bec5;border:2px solid #fff}
 .lola-head i.on{background:#1d9b52;box-shadow:0 0 0 0 rgba(29,155,82,.5);animation:lolaLive 1.6s ease-out infinite}
 @keyframes lolaLive{0%{box-shadow:0 0 0 0 rgba(29,155,82,.55)}100%{box-shadow:0 0 0 7px rgba(29,155,82,0)}}
 .lola-big{width:min(250px,62vw);margin:26px auto 8px}
