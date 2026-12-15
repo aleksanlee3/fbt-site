@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var AGENT = 'agent_4801m9wxddq6f2dtw8622a8pf6va';
-  var LIB = '/assets/vendor/elevenlabs-client-1.42.1.js';
+  var LIB = '/assets/vendor/elevenlabs-client-1.42.1.min.js';
   var COLORS = ['#6A4BFF', '#9CD4FF'];   // фиолетовый → голубой: контраст к зелёной карте, чтобы блок замечали (Александр 15.12)
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -110,6 +110,30 @@
     requestAnimationFrame(frame);
   }
 
+  /* ---------- быстрый старт (Александр 15.12: «подключается долго»):
+     1) адреса ElevenLabs прогреваем заранее (preconnect);
+     2) пропуск в разговор (conversation token) берём, пока человек читает итог, и обновляем раз в 4 минуты;
+     3) микрофон, клиент и пропуск готовим параллельно, а не по очереди;
+     4) если связь не встала за 12 секунд — сами пробуем ещё раз. ---------- */
+  ['https://api.elevenlabs.io', 'https://livekit.rtc.elevenlabs.io'].forEach(function (h) {
+    var l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = ''; document.head.appendChild(l);
+  });
+  var tok = null, tokAt = 0, tokP = null;
+  function fetchToken() {
+    if (tokP) return tokP;
+    tokP = fetch('https://api.elevenlabs.io/v1/convai/conversation/token?agent_id=' + AGENT + '&source=js_sdk&version=1.42.1')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { tokP = null; if (d && d.token) { tok = d.token; tokAt = Date.now(); } return tok; },
+            function () { tokP = null; return null; });
+    return tokP;
+  }
+  function takeToken() {   // свежий пропуск одноразовый: отдаём и сразу забываем
+    var t = tok && Date.now() - tokAt < 4 * 60 * 1000 ? tok : null;
+    tok = null; return t;
+  }
+  var warmT = null;
+  function warm() { fetchToken(); clearInterval(warmT); warmT = setInterval(fetchToken, 4 * 60 * 1000); }
+
   /* ---------- загрузка клиента ElevenLabs ---------- */
   var libP = null;
   function loadLib() {
@@ -141,6 +165,7 @@
     after.parentNode.insertBefore(card, after.nextSibling);
     orb(card.querySelector('canvas'), function () { return { state: null }; });
     loadLib().catch(function () {});   // пока человек читает итог — клиент уже грузится
+    warm();
     var skip = card.querySelector('.lola-skip');
     if (skip) skip.addEventListener('click', function () { skip.remove(); if (opt.onSkip) opt.onSkip(); });
     card.querySelector('.lola-go').addEventListener('click', function () { talk(opt, card); });
@@ -196,33 +221,54 @@
       try { if (conv) conv.setMicMuted(muted); } catch (e) {}
     });
     if (opt.onStart) opt.onStart();
-    /* микрофон спрашиваем сами: так понятнее, что именно запретили */
-    var ask = navigator.mediaDevices && navigator.mediaDevices.getUserMedia
-      ? navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); })
+    /* микрофон, клиент и пропуск — параллельно */
+    var micP = navigator.mediaDevices && navigator.mediaDevices.getUserMedia
+      ? navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); }, function () { throw new Error('mic'); })
       : Promise.reject(new Error('mic'));
-    ask.then(function () { return loadLib(); }, function () { throw new Error('mic'); })
-      .then(function (L) {
+    var libP2 = loadLib(), tokP2 = takeToken() || fetchToken().then(function () { return takeToken(); });
+    var tries = 0, cur = null;
+    function start(L, token) {
+      tries++;
+      var tag = {};
+      var cfg = {
+        connectionType: 'webrtc',
+        dynamicVariables: { name: 'гость', diagnostika: String((opt.diag && opt.diag()) || 'нет').slice(0, 7000) },
+        onConnect: function (p) { convId = (p && p.conversationId) || ''; },
+        onModeChange: function (p) {
+          if (cur !== tag) return;
+          state = p.mode === 'speaking' ? 'talking' : 'listening';
+          status(p.mode === 'speaking' ? 'Лола говорит' : 'Слушаю вас');
+        },
+        onMessage: function (m) {
+          if (cur !== tag) return;
+          var me = (m.role || m.source) === 'user';
+          if (m.message) sub(me ? 'Вы' : 'Лола', m.message);
+        },
+        onDisconnect: function () { if (!closed && cur === tag) { status('Разговор завершён'); state = null; clearInterval(timer); $('.lola-end').textContent = 'Дальше'; var mu = $('.lola-mute'); if (mu) mu.remove(); } },
+        onError: function () {}
+      };
+      if (token) cfg.conversationToken = token; else cfg.agentId = AGENT;
+      var done = false, sess = L.Conversation.startSession(cfg);
+      var guard = new Promise(function (res, rej) {
+        setTimeout(function () { if (!done) rej(new Error('slow')); }, 12000);
+      });
+      sess.then(function (c) { if (done) { try { c.endSession(); } catch (e) {} } }, function () {});
+      return Promise.race([sess, guard]).then(function (c) { done = true; cur = tag; return c; }, function (e) {
+        done = true;
+        if (closed || tries >= 2) throw e;
+        status('Ещё секунду…', true);
+        return start(L, null);   // вторая попытка: без заготовленного пропуска
+      });
+    }
+    Promise.all([micP, libP2, tokP2])
+      .then(function (r) {
         if (closed) return;
-        return L.Conversation.startSession({
-          agentId: AGENT,
-          connectionType: 'webrtc',
-          dynamicVariables: { name: 'гость', diagnostika: String((opt.diag && opt.diag()) || 'нет').slice(0, 7000) },
-          onConnect: function (p) { convId = (p && p.conversationId) || ''; },
-          onModeChange: function (p) {
-            state = p.mode === 'speaking' ? 'talking' : 'listening';
-            status(p.mode === 'speaking' ? 'Лола говорит' : 'Слушаю вас');
-          },
-          onMessage: function (m) {
-            var me = (m.role || m.source) === 'user';
-            if (m.message) sub(me ? 'Вы' : 'Лола', m.message);
-          },
-          onDisconnect: function () { if (!closed) { status('Разговор завершён'); state = null; clearInterval(timer); $('.lola-end').textContent = 'Дальше'; var mu = $('.lola-mute'); if (mu) mu.remove(); } },
-          onError: function () {}
-        }).then(function (c) {
+        return start(r[1], r[2]).then(function (c) {
           if (closed) { try { c.endSession(); } catch (e) {} return; }
           conv = c;
           ov.querySelector('.lola-head i').classList.add('on');
           timer = setInterval(function () { sec++; $('.lola-t').textContent = String(sec / 60 | 0).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }, 1000);
+          fetchToken();   // на случай повторного разговора
         });
       })
       .catch(function (e) { if (!closed) fail(e && e.message === 'mic' ? 'mic' : 'net'); });
