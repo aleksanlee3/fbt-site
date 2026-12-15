@@ -11,7 +11,7 @@
 .lola-rim{border-radius:50%;padding:4px;background:#fff;box-shadow:inset 0 2px 8px rgba(0,0,0,.1);aspect-ratio:1;will-change:transform}
 .lola-bowl{width:100%;height:100%;border-radius:50%;overflow:hidden;background:#fff;box-shadow:inset 0 0 12px rgba(0,0,0,.05);position:relative}
 .lola-bowl canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.lola-bowl.flat{background:radial-gradient(circle at 40% 35%,#fff,#FF9C9C 45%,#C60000 100%)}
+.lola-bowl.flat{background:radial-gradient(circle at 40% 35%,#fff,#A2C3CD 45%,#5A6E7A 100%)}
 .is-hidden{display:none!important}
 
 /* окно разговора */
@@ -34,8 +34,9 @@
 @keyframes lolaSh{to{background-position:-200% 0}}
 .lola-sub{margin:10px 0 0;min-height:64px;display:flex;align-items:center;justify-content:center;text-align:center}
 .lola-hint{font-size:15px;line-height:1.4;color:var(--muted,#5d646d);max-width:300px}
-.lola-line{margin:0;font-size:19px;line-height:1.4;font-weight:600;color:var(--ink,#1f2a33);max-width:420px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;animation:lolaWord .2s ease-out}
-.lola-line .w{color:#B8B8BE;transition:color .15s}.lola-line .w.on{color:var(--ink,#1f2a33)}
+.lola-line{margin:0;font-size:19px;line-height:1.4;font-weight:600;color:var(--ink,#1f2a33);max-width:420px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lola-line .w{animation:lolaW .18s ease-out}
+@keyframes lolaW{from{opacity:0}to{opacity:1}}
 .lola-line.me{color:#8E8E94;font-weight:500}
 @keyframes lolaWord{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}
 .lola-err{background:#fff3f2;border:1px solid #f5c8c5;color:#8a1f1a;border-radius:16px;padding:12px 14px;margin:14px 0 0;font-size:15px}
@@ -51,7 +52,7 @@
 /* 15.12 (Александр): «оживить» приглашение — метки «Бесплатно» и «4 минуты», блеск и пульс на кнопке */
 .lola{position:relative;overflow:hidden}
 .lola::before{content:"";position:absolute;inset:-40% -20% auto auto;width:220px;height:220px;border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle,rgba(255,107,107,.3),transparent 65%);animation:lolaGlow 5s ease-in-out infinite}
+  background:radial-gradient(circle,rgba(162,195,205,.4),transparent 65%);animation:lolaGlow 5s ease-in-out infinite}
 .lola > *{position:relative}
 @keyframes lolaGlow{0%,100%{transform:translate(0,0);opacity:.8}50%{transform:translate(-30px,20px);opacity:1}}
 .lola-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
