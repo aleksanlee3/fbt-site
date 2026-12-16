@@ -638,7 +638,7 @@ textarea::placeholder{color:#8a9199}
         if (LOLATEST) { markSent(via); return; }
         var cap = captionText(r);
         if (!C.botApi) { try { if (navigator.clipboard) navigator.clipboard.writeText(cap); } catch (e) {} }
-        else uploadCard(r);
+        else if (via === 'telegram') uploadCard(r, true);   // 16.12: уже с итогом Лолы — для карточки куратору
         track('bm_send', { index: r.index, scores: r.scores.join('-'), business: r.business, caption: cap,
           report: String(r.report || '').slice(0, 6000), chat: transcript(), via: via });
         S.sent = true; save(); markSent(via);
@@ -687,9 +687,9 @@ textarea::placeholder{color:#8a9199}
     card = window.FBTLola.mount(box.querySelector('.ix') || box.querySelector('.card-wrap'), {
       diag: function () { return lolaDiag(r); },
       onStart: function () { track('bm_lola_start', { index: r.index }); },
-      onSkip: function () { S.lola = 'skip'; save(); track('bm_lola_skip', {}); open(); },
+      onSkip: function () { S.lola = 'skip'; save(); track('bm_lola_skip', {}); lolaSeen(); open(); },
       onEnd: function (x) { if (!x.id) return;   // не подключились — карточка остаётся, можно повторить или пропустить
-        S.lola = 'talk'; save(); track('bm_lola_end', { sec: x.sec, conv: x.id }); open(); }
+        S.lola = 'talk'; S.lolaSec = Math.round(+x.sec || 0); save(); track('bm_lola_end', { sec: x.sec, conv: x.id }); lolaSeen(); open(); }
     });
   }
   function lolaSample() {
@@ -709,6 +709,12 @@ textarea::placeholder{color:#8a9199}
   }
 
   /* ---------- 02.12: связь с ботом ---------- */
+  /* 16.12: вход через бота — карточка куратору ушла до Лолы; итог разговора с Лолой бот пришлёт отдельной строкой */
+  function lolaSeen() {
+    if (!BOTAPI || !TOKEN || S.demo) return;
+    try { fetch(BOTAPI + '/api/aibm/' + TOKEN + '/seen' + devQ(), { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lola: S.lola, sec: S.lolaSec || 0 }) }).catch(function () {}); } catch (e) {}
+  }
   function seen() {
     if (!BOTAPI || !TOKEN) return;
     try { fetch(BOTAPI + '/api/aibm/' + TOKEN + '/seen' + devQ(), { method: 'POST', keepalive: true }).catch(function () {}); } catch (e) {}
@@ -793,11 +799,17 @@ textarea::placeholder{color:#8a9199}
     var code = r.scores.map(function (x) { return Math.max(0, Math.min(4, Math.round(x / 25))); }).join('');
     return 'https://t.me/' + BOT + '?start=bm_' + bidFor() + '_' + code;
   }
+  /* 16.12 (Александр): для карточки куратору — ответы по строкам, расчёты, вопрос, Лола, откуда */
+  function cardExtra(r) {
+    return { answers: Array.isArray(r.answers) ? r.answers.slice(0, 12) : [], facts: Array.isArray(r.facts) ? r.facts.slice(0, 8) : [],
+      question: r.question || '', report: String(r.report || '').slice(0, 8000), lola: S.lola || '', lola_sec: S.lolaSec || 0,
+      phone: S.phone || '', source: [q.get('utm_source'), q.get('utm_medium'), q.get('utm_campaign')].filter(Boolean).join('/') };
+  }
   var uploading = false, tries = 0;
-  function uploadCard(r) {
+  function uploadCard(r, force) {
     if (!C.botApi || uploading || S.demo) return;
     var bid = bidFor();
-    if (S.upId === bid) return;
+    if (S.upId === bid && !force) return;
     uploading = true;
     var img = new Image();
     img.onload = function () {
@@ -806,8 +818,8 @@ textarea::placeholder{color:#8a9199}
       var jpg = '';
       [0.88, 0.75, 0.6, 0.45].some(function (qq) { try { jpg = c.toDataURL('image/jpeg', qq); } catch (e) { jpg = ''; } return !jpg || jpg.length < 900000; });
       fetch(C.botApi.replace(/\/$/, '') + '/api/bm', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: bid, anon: anon, index: r.index, scores: r.scores, business: r.business,
-          text: r.text, caption: (captionText(r) + '\n\n' + String(r.report || '')).slice(0, 3000), image: jpg, test: TEST ? 1 : 0 }) })
+        body: JSON.stringify(Object.assign({ id: bid, anon: anon, index: r.index, scores: r.scores, business: r.business,
+          text: r.text, caption: captionText(r).slice(0, 3000), image: jpg, test: TEST ? 1 : 0 }, cardExtra(r))) })
         .then(function (res) { if (res.ok) { S.upId = bid; save(); } else throw 0; })
         .catch(function () { if (++tries < 4) setTimeout(function () { uploadCard(r); }, 1500 * tries); })
         .then(function () { uploading = false; });
@@ -823,10 +835,8 @@ textarea::placeholder{color:#8a9199}
     if (waNotified === bid) return;
     waNotified = bid;
     // картинку карты сайт уже отправил раньше (uploadCard) — здесь только текст, чтобы запрос был лёгким (keepalive)
-    var body = JSON.stringify({ id: bid, anon: anon, index: r.index, scores: r.scores, business: r.business, text: r.text,
-      caption: captionText(r).slice(0, 3000), test: TEST ? 1 : 0, wa: WA,
-      source: [q.get('utm_source'), q.get('utm_medium'), q.get('utm_campaign')].filter(Boolean).join('/'),
-      report: String(r.report || '').slice(0, 8000), chat: transcript().slice(0, 12000) });
+    var body = JSON.stringify(Object.assign({ id: bid, anon: anon, index: r.index, scores: r.scores, business: r.business, text: r.text,
+      caption: captionText(r).slice(0, 3000), test: TEST ? 1 : 0, chat: transcript().slice(0, 12000) }, cardExtra(r)));
     try { fetch(C.botApi.replace(/\/$/, '') + '/api/bm-wa-click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: new Blob([body]).size < 60000 }).catch(function () {}); } catch (e) {}
   }
   function downloadPNG(r) {
